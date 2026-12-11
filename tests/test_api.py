@@ -104,3 +104,32 @@ def test_api_requires_json_object(client):
 def test_not_found_api_is_json(client):
     response=client.get("/api/does-not-exist")
     assert response.status_code==404 and response.is_json
+
+def test_first_run_setup_login_and_session_protection(tmp_path):
+    app=create_app({"TESTING":True,"DATABASE":str(tmp_path/"auth.sqlite3"),"SECRET_KEY":"test-secret"})
+    c=app.test_client()
+    assert c.get("/auth/status").json["needs_setup"] is True
+    assert c.get("/api/dashboard").status_code==401
+    assert c.post("/auth/setup",json={"username":"admin","password":"short"}).status_code==400
+    setup=c.post("/auth/setup",json={"username":"admin","password":"a-long-test-password"})
+    assert setup.status_code==200
+    assert c.get("/api/dashboard").status_code==200
+    assert c.post("/auth/setup",json={"username":"other","password":"another-long-password"}).status_code==409
+    assert c.post("/auth/logout",headers={"X-CSRF-Token":"invalid"}).status_code==400
+    with c.session_transaction() as session:
+        csrf=session["csrf_token"]
+    assert c.post("/auth/logout",headers={"X-CSRF-Token":csrf}).status_code==200
+    assert c.get("/api/dashboard").status_code==401
+    assert c.post("/auth/login",json={"username":"admin","password":"wrong"}).status_code==401
+    assert c.post("/auth/login",json={"username":"admin","password":"a-long-test-password"}).status_code==200
+    assert c.get("/api/dashboard").status_code==200
+
+def test_authenticated_mutations_require_csrf(tmp_path):
+    app=create_app({"TESTING":True,"DATABASE":str(tmp_path/"csrf.sqlite3"),"SECRET_KEY":"test-secret"})
+    c=app.test_client()
+    c.post("/auth/setup",json={"username":"admin","password":"a-long-test-password"})
+    assert c.post("/api/students",json={"roll":"S1","name":"Asha"}).status_code==400
+    with c.session_transaction() as session:
+        csrf=session["csrf_token"]
+    response=c.post("/api/students",json={"roll":"S1","name":"Asha"},headers={"X-CSRF-Token":csrf})
+    assert response.status_code==201
