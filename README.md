@@ -28,7 +28,7 @@ Open http://127.0.0.1:5000. The SQLite database is created automatically at `ins
 ```bash
 pytest -q
 ```
-GitHub Actions runs the test suite on pushes and pull requests to `main` across Python 3.10, 3.11, 3.12 and 3.13.
+GitHub Actions runs the API regression suite on pushes and pull requests to `main` across Python 3.10, 3.11, 3.12 and 3.13. A separate Chromium/Playwright job exercises first-run account creation, student management, marks, reports, CSV export, mobile layout and sign-out.
 
 ## CSV import format
 Required headers: `roll_number,full_name,subject,score`. Optional headers: `class_name,assessment`. Unknown subjects are created with default maximum marks of 100 and pass marks of 35. Every score is validated against its subject maximum. An invalid row rolls back the entire import batch.
