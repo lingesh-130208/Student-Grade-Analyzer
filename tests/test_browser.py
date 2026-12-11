@@ -86,7 +86,7 @@ def test_subject_marks_report_export_and_mobile_layout(running_app):
         page.locator("[data-sub]").fill("88")
         page.locator("#marks-form button.primary").click()
         page.get_by_text("Marks saved.").wait_for()
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         assert page.get_by_text("88%", exact=True).is_visible()
         page.get_by_role("button", name="Close").click()
         with page.expect_download():
