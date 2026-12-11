@@ -1,9 +1,11 @@
-import csv, io, os, sqlite3
-from flask import Flask, g, jsonify, request, render_template, Response
+import csv, io, os, sqlite3, secrets
+from flask import Flask, g, jsonify, request, render_template, Response, session, redirect, url_for, render_template_string
+from werkzeug.security import generate_password_hash, check_password_hash
 
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY", "local-development-only"))
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1")
     if test_config: app.config.update(test_config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     def db():
@@ -13,6 +15,17 @@ def create_app(test_config=None):
             g.db.execute("PRAGMA foreign_keys=ON")
             g.db.execute("PRAGMA busy_timeout=5000")
         return g.db
+    @app.before_request
+    def require_auth_and_csrf():
+        if app.config.get("AUTH_DISABLED"): return None
+        if request.endpoint in {"health", "auth_status", "auth_setup", "auth_login", "static", "home"}: return None
+        if not session.get("user_id"):
+            if request.path.startswith("/api/"): return jsonify(error="Authentication required."),401
+            return redirect(url_for("home"))
+        if request.method in {"POST","PUT","PATCH","DELETE"}:
+            token=request.headers.get("X-CSRF-Token","")
+            if not token or not secrets.compare_digest(token,session.get("csrf_token","")): return jsonify(error="CSRF validation failed."),400
+        return None
     @app.after_request
     def security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -27,6 +40,7 @@ def create_app(test_config=None):
         if conn: conn.close()
     with app.app_context():
         db().executescript("""
+        CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, roll TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', class_name TEXT NOT NULL DEFAULT 'General');
         CREATE TABLE IF NOT EXISTS subjects(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, max_marks REAL NOT NULL CHECK(max_marks>0 AND max_marks<=1000), pass_marks REAL NOT NULL CHECK(pass_marks>=0 AND pass_marks<=max_marks));
         CREATE TABLE IF NOT EXISTS marks(id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE, assessment TEXT NOT NULL, score REAL NOT NULL CHECK(score>=0), UNIQUE(student_id,subject_id,assessment));
@@ -83,7 +97,32 @@ def create_app(test_config=None):
         if request.path.startswith("/api/"): return jsonify(error="Resource not found"),404
         return render_template("index.html")
     @app.get("/")
-    def home(): return render_template("index.html")
+    def home():
+        if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""))
+        count=db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
+        page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label><button>__BUTTON__</button></form><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
+        page=page.replace("__INTRO__", "Create your administrator account to secure this workspace." if count==0 else "Sign in to your academic workspace.").replace("__AUTO__", "new-password" if count==0 else "current-password").replace("__MIN__", "minlength=12" if count==0 else "").replace("__BUTTON__", "Create secure account" if count==0 else "Sign in").replace("__SETUP__", "true" if count==0 else "false")
+        return render_template_string(page)
+    @app.get("/auth/status")
+    def auth_status():
+        count=db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
+        return jsonify(authenticated=bool(session.get("user_id")),needs_setup=count==0,username=session.get("username"))
+    @app.post("/auth/setup")
+    def auth_setup():
+        if db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]: return jsonify(error="Initial setup is already complete."),409
+        d=body(); username=text(d.get("username"),"Username",40); password=str(d.get("password") or "")
+        if len(username)<3: raise ValueError("Username must contain at least 3 characters.")
+        if len(password)<12: raise ValueError("Password must contain at least 12 characters.")
+        db().execute("INSERT INTO users(username,password_hash) VALUES(?,?)",(username,generate_password_hash(password))); db().commit()
+        user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32)
+        return jsonify(ok=True)
+    @app.post("/auth/login")
+    def auth_login():
+        d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
+        if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")): return jsonify(error="Invalid username or password."),401
+        session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True)
+    @app.post("/auth/logout")
+    def auth_logout(): session.clear(); return jsonify(ok=True)
     @app.get("/health")
     def health(): return jsonify(status="ok",service="GradePilot")
     @app.get("/api/dashboard")
@@ -189,4 +228,4 @@ def create_app(test_config=None):
     return app
 
 app=create_app()
-if __name__=="__main__": app.run(host="127.0.0.1",port=5000,debug=True)
+if __name__=="__main__": app.run(host="127.0.0.1",port=5000,debug=False)
