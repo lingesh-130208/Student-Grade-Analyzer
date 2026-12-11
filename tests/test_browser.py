@@ -96,5 +96,5 @@ def test_subject_marks_report_export_and_mobile_layout(running_app):
         with page.expect_download():
             page.get_by_role("button", name="↓ Export CSV").click()
         page.set_viewport_size({"width": 375, "height": 667})
-        assert page.locator("#overview").is_visible()
+        assert page.locator("body").evaluate("(el) => el.scrollWidth <= window.innerWidth")
         browser.close()
