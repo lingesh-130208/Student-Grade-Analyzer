@@ -14,11 +14,12 @@
 <dialog id="marks-modal" class="modal"><form id="marks-form"><h2>Record assessment marks</h2><p class="muted" id="marks-student"></p><label>Assessment name<input id="assessment" value="Semester 1" required></label><div id="mark-inputs"></div><div class="modal-foot"><button type="button" class="btn" onclick="closeModal('marks-modal')">Cancel</button><button class="btn primary">Save marks</button></div></form></dialog>
 <dialog id="report-modal" class="modal"><h2>Student report</h2><div id="report-body"></div><div class="modal-foot"><button class="btn" onclick="closeModal('report-modal')">Close</button><button class="btn primary" onclick="window.print()">Print</button></div></dialog>
 <script>
-const $=id=>document.getElementById(id),S={students:[],subjects:[],dash:null,active:null};
-const req=async(url,opt={})=>{let r=await fetch(url,opt),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return j},send=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+const CSRF={{ csrf_token|tojson }};const $=id=>document.getElementById(id),S={students:[],subjects:[],dash:null,active:null};
+const req=async(url,opt={})=>{opt.headers={...(opt.headers||{}),...(opt.method&&opt.method!=='GET'?{'X-CSRF-Token':CSRF}:{})};let r=await fetch(url,opt),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return j},send=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(s,err=false){$('notice').hidden=false;$('notice').className='notice'+(err?' err':'');$('notice').textContent=s;clearTimeout(note.t);note.t=setTimeout(()=>$('notice').hidden=true,4000)}
 function closeModal(id){$(id).close()}
+async function logout(){try{await req("/auth/logout",{method:"POST",headers:{"X-CSRF-Token":CSRF}});location.href="/"}catch(e){note(e.message,true)}}
 async function load(){[S.dash,S.students,S.subjects]=await Promise.all([req('/api/dashboard'),req('/api/students'),req('/api/subjects')]);draw()}
 function draw(){let d=S.dash;$('m-students').textContent=d.students;$('m-average').textContent=d.class_average+'%';$('m-pass').textContent=d.pass_rate+'%';$('m-subjects').textContent=d.subjects;
 $('subject-bars').innerHTML=d.subject_stats.length?d.subject_stats.map(x=>bar(x.name,x.average,x.entries?x.average+'%':'—')).join(''):'<div class="empty">Add subjects and marks to see insights.</div>';
