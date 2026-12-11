@@ -4,7 +4,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 def create_app(test_config=None):
     app = Flask(__name__)
-    app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY", "local-development-only"))
+    app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY") or secrets.token_hex(32))
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1")
     if test_config: app.config.update(test_config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
@@ -95,7 +95,7 @@ def create_app(test_config=None):
     @app.errorhandler(404)
     def missing(err):
         if request.path.startswith("/api/"): return jsonify(error="Resource not found"),404
-        return render_template("index.html")
+        return redirect(url_for("home"))
     @app.get("/")
     def home():
         if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""))
