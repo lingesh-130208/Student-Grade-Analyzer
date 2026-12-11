@@ -3,7 +3,7 @@ from flask import Flask, g, jsonify, request, render_template, Response
 
 def create_app(test_config=None):
     app = Flask(__name__)
-    app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024)
+    app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY", "local-development-only"))
     if test_config: app.config.update(test_config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     def db():
@@ -11,7 +11,16 @@ def create_app(test_config=None):
             g.db = sqlite3.connect(app.config["DATABASE"])
             g.db.row_factory = sqlite3.Row
             g.db.execute("PRAGMA foreign_keys=ON")
+            g.db.execute("PRAGMA busy_timeout=5000")
         return g.db
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+        response.headers.setdefault("Cache-Control", "no-store" if request.path.startswith("/api/") else "no-cache")
+        return response
     @app.teardown_appcontext
     def close_db(_=None):
         conn = g.pop("db", None)
@@ -145,7 +154,10 @@ def create_app(test_config=None):
     def export_csv():
         out=io.StringIO(); w=csv.writer(out); w.writerow(["roll_number","full_name","class_name","subject","assessment","score","max_marks","percentage","status"])
         rows=db().execute("""SELECT st.roll,st.name,st.class_name,s.name,m.assessment,m.score,s.max_marks,s.pass_marks FROM marks m JOIN students st ON st.id=m.student_id JOIN subjects s ON s.id=m.subject_id ORDER BY st.name,s.name""")
-        for r in rows: w.writerow([r[0],r[1],r[2],r[3],r[4],r[5],r[6],round(r[5]/r[6]*100,2),"Pass" if r[5]>=r[7] else "Fail"])
+        def safe_cell(value):
+            value=str(value)
+            return "'" + value if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+        for r in rows: w.writerow([safe_cell(r[0]),safe_cell(r[1]),safe_cell(r[2]),safe_cell(r[3]),safe_cell(r[4]),r[5],r[6],round(r[5]/r[6]*100,2),"Pass" if r[5]>=r[7] else "Fail"])
         return Response("\ufeff"+out.getvalue(),mimetype="text/csv",headers={"Content-Disposition":"attachment; filename=gradepilot-results.csv"})
     @app.post("/api/import.csv")
     def import_csv():
@@ -158,6 +170,8 @@ def create_app(test_config=None):
         count=0
         try:
             for row in reader:
+                if not row or not any(str(value or "").strip() for value in row.values()):
+                    continue
                 roll=text(row.get("roll_number"),"Roll number",30); name=text(row.get("full_name"),"Name",100); group=text(row.get("class_name") or "General","Class",60); subname=text(row.get("subject"),"Subject",80)
                 sub=db().execute("SELECT * FROM subjects WHERE name=? COLLATE NOCASE",(subname,)).fetchone()
                 if not sub:
@@ -167,6 +181,8 @@ def create_app(test_config=None):
                     cur=db().execute("INSERT INTO students(roll,name,class_name) VALUES(?,?,?)",(roll,name,group)); student=db().execute("SELECT * FROM students WHERE id=?",(cur.lastrowid,)).fetchone()
                 score=num(row.get("score"),"Score",0,sub["max_marks"]); assessment=text(row.get("assessment") or "Final","Assessment",60)
                 db().execute("INSERT INTO marks(student_id,subject_id,assessment,score) VALUES(?,?,?,?) ON CONFLICT(student_id,subject_id,assessment) DO UPDATE SET score=excluded.score",(student["id"],sub["id"],assessment,score)); count+=1
+            if count == 0:
+                raise ValueError("The CSV contains no data rows.")
             db().commit()
         except Exception: db().rollback(); raise
         return jsonify(imported_rows=count)
