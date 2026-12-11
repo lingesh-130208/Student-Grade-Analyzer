@@ -15,6 +15,7 @@ def running_app(tmp_path):
     env = os.environ.copy()
     env["GRADEPILOT_DB"] = str(tmp_path / "browser.sqlite3")
     env["GRADEPILOT_SECRET_KEY"] = "browser-test-secret-key"
+    env["GRADEPILOT_SETUP_TOKEN"] = "browser-setup-token-for-tests"
     env["FLASK_APP"] = "app:app"
     process = subprocess.Popen(
         [sys.executable, "-m", "flask", "run", "--host", "127.0.0.1", "--port", str(port)],
@@ -47,6 +48,7 @@ def test_first_run_login_student_workflow_and_logout(running_app):
         assert page.get_by_role("heading", name="GradePilot").is_visible()
         page.locator("#u").fill("teacher")
         page.locator("#p").fill("a-secure-browser-test-password")
+        page.locator("#t").fill("browser-setup-token-for-tests")
         page.get_by_role("button", name="Create secure account").click()
         page.wait_for_url(running_app + "/")
         page.locator("#add-student").click()
@@ -87,7 +89,7 @@ def test_subject_marks_report_export_and_mobile_layout(running_app):
         page.locator("#marks-form button.primary").click()
         page.get_by_text("Marks saved.").wait_for()
         page.get_by_role("button", name="Report", exact=True).click()
-        assert page.get_by_text("88%", exact=True).is_visible()
+        assert page.locator("#m-average").inner_text() == "88%"
         page.get_by_role("button", name="Close").click()
         with page.expect_download():
             page.get_by_role("button", name="↓ Export CSV").click()
