@@ -120,7 +120,8 @@ def create_app(test_config=None):
         user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32)
         return jsonify(ok=True)
     @app.post("/auth/login")
-    def auth_login():        d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
+    def auth_login():
+        d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
         if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")): return jsonify(error="Invalid username or password."),401
         session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True)
     @app.post("/auth/logout")
