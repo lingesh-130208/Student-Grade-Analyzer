@@ -28,7 +28,7 @@ Open http://127.0.0.1:5000. The SQLite database is created automatically at `ins
 ```bash
 pytest -q
 ```
-GitHub Actions runs the test suite on pushes and pull requests to `main`.
+GitHub Actions runs the test suite on pushes and pull requests to `main` across Python 3.10, 3.11, 3.12 and 3.13.
 
 ## CSV import format
 Required headers: `roll_number,full_name,subject,score`. Optional headers: `class_name,assessment`. Unknown subjects are created with default maximum marks of 100 and pass marks of 35. Every score is validated against its subject maximum. An invalid row rolls back the entire import batch.
@@ -38,7 +38,7 @@ The average is the arithmetic mean of recorded assessment percentages, allowing 
 
 These are transparent project defaults; adjust them to match an institution's official policy before operational use.
 
-## API
+## Security notes\n- API responses include baseline Content Security Policy, frame, MIME-sniffing and referrer headers.\n- CSV exports prefix potentially executable spreadsheet formula cells to reduce CSV formula injection risk.\n- CSV imports are validated as a transaction; a bad row rolls back the complete batch.\n- Request bodies are limited to 2 MB. SQLite foreign keys and a 5-second busy timeout are enabled.\n- No login is implemented. Keep the service bound to localhost for coursework demonstrations; do not deploy publicly with real or sensitive records.\n\n## API
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/health` | Service health |
@@ -53,7 +53,7 @@ These are transparent project defaults; adjust them to match an institution's of
 | POST | `/api/import.csv` | Import CSV multipart upload |
 
 ## Deployment and data safety
-Use a persistent disk for `instance/gradepilot.sqlite3`; ephemeral container filesystems lose the database on redeploy. Run with Gunicorn (`gunicorn app:app`) and set a strong secret key if session features are added. This internship project currently has no authentication or role-based access control. Do not expose real student records publicly until access control, authorization, backups and privacy controls have been implemented.
+Use a persistent disk for `instance/gradepilot.sqlite3`; ephemeral container filesystems lose the database on redeploy. Run with Gunicorn (`gunicorn app:app`) and set a strong secret key if session features are added. This internship project currently has no authentication or role-based access control. It is intended for local demonstration with sample data. Do not expose it to the public internet or enter real student records until authentication, authorization, CSRF protections appropriate to the chosen auth flow, backups, privacy controls and an operational security review have been implemented. The app adds baseline browser security headers, a 2 MB request limit, SQLite foreign-key enforcement and a busy timeout; these measures do not replace authentication. Set a unique `GRADEPILOT_SECRET_KEY` in any environment that uses Flask sessions. The built-in development fallback is not suitable for production.
 
 ## Structure
 ```text
