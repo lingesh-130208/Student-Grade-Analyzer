@@ -26,6 +26,24 @@ def create_app(test_config=None):
         if request.method in {"POST","PUT","PATCH","DELETE"}:
             token=request.headers.get("X-CSRF-Token","")
             if not token or not secrets.compare_digest(token,session.get("csrf_token","")): return jsonify(error="CSRF validation failed."),400
+        if session.get("role") == "teacher":
+            path=request.path
+            forbidden = path in {"/api/dashboard","/api/export.csv","/api/import.csv","/api/settings","/api/audit","/api/backup","/api/teachers"}
+            forbidden = forbidden or (path.startswith("/api/subjects") and request.method != "GET")
+            if forbidden: return jsonify(error="Administrator permission required."),403
+            classes=[r["class_name"] for r in db().execute("SELECT class_name FROM teacher_classes WHERE user_id=?",(session["user_id"],)).fetchall()]
+            if path == "/api/students" and request.method == "POST":
+                if (request.get_json(silent=True) or {}).get("class_name","General") not in classes:
+                    return jsonify(error="You are not assigned to this class."),403
+            if path.startswith("/api/students/"):
+                parts=path.strip("/").split("/")
+                if len(parts)>=3 and parts[2].isdigit():
+                    row=db().execute("SELECT class_name FROM students WHERE id=?",(int(parts[2]),)).fetchone()
+                    if not row or row["class_name"] not in classes:
+                        return jsonify(error="Student is outside your assigned classes."),403
+                    if request.method == "PUT" and len(parts)==3:
+                        new_class=(request.get_json(silent=True) or {}).get("class_name",row["class_name"])
+                        if new_class not in classes: return jsonify(error="You are not assigned to this class."),403
         return None
     @app.after_request
     def security_headers(response):
@@ -118,13 +136,13 @@ def create_app(test_config=None):
         if len(username)<3: raise ValueError("Username must contain at least 3 characters.")
         if len(password)<12: raise ValueError("Password must contain at least 12 characters.")
         db().execute("INSERT INTO users(username,password_hash) VALUES(?,?)",(username,generate_password_hash(password))); db().commit()
-        user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32)
+        user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["role"]="admin"; session["csrf_token"]=secrets.token_urlsafe(32)
         return jsonify(ok=True)
     @app.post("/auth/login")
     def auth_login():
         d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
         if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")): return jsonify(error="Invalid username or password."),401
-        session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True)
+        session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["role"]=user["role"] if "role" in user.keys() else "admin"; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True,role=session["role"])
     @app.post("/auth/logout")
     def auth_logout(): session.clear(); return jsonify(ok=True)
     @app.get("/health")
@@ -134,7 +152,10 @@ def create_app(test_config=None):
     @app.get("/api/students")
     def students():
         q=request.args.get("q","").strip().lower()
-        rows=[report(r["id"]) for r in db().execute("SELECT id FROM students ORDER BY name").fetchall()]
+        if session.get("role") == "teacher":
+            rows=[report(r["id"]) for r in db().execute("SELECT id FROM students WHERE class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?) ORDER BY name",(session["user_id"],)).fetchall()]
+        else:
+            rows=[report(r["id"]) for r in db().execute("SELECT id FROM students ORDER BY name").fetchall()]
         return jsonify([s for s in rows if not q or q in s["name"].lower() or q in s["roll"].lower() or q in s["class_name"].lower()])
     @app.post("/api/students")
     def add_student():
