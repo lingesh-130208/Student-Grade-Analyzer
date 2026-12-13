@@ -5,7 +5,8 @@ import sqlite3
 import tempfile
 from datetime import datetime, timezone
 
-from flask import Blueprint, current_app, g, jsonify, request, send_file, session
+from flask import Blueprint, abort, current_app, g, jsonify, request, send_file, session
+from werkzeug.security import generate_password_hash
 
 
 def init_extensions(app, db, text, num, body):
@@ -45,6 +46,16 @@ def init_extensions(app, db, text, num, body):
         );
         CREATE INDEX IF NOT EXISTS audit_created_idx ON audit_log(created_at DESC);
         """)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "role" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS teacher_classes (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            class_name TEXT NOT NULL,
+            PRIMARY KEY(user_id, class_name)
+        );
+        """)
         conn.commit()
 
     def now():
@@ -58,13 +69,104 @@ def init_extensions(app, db, text, num, body):
         )
         db().commit()
 
+    def require_admin():
+        if session.get("role", "admin") != "admin":
+            return jsonify(error="Administrator permission required."), 403
+        return None
+
+    def assigned_classes(user_id=None):
+        user_id = user_id or session.get("user_id")
+        return [r["class_name"] for r in db().execute(
+            "SELECT class_name FROM teacher_classes WHERE user_id=? ORDER BY class_name", (user_id,)
+        ).fetchall()]
+
+    @bp.get("/api/teachers")
+    def list_teachers():
+        denied = require_admin()
+        if denied: return denied
+        rows = db().execute("""
+            SELECT u.id,u.username,u.role,
+                   GROUP_CONCAT(tc.class_name, ', ') AS classes
+            FROM users u LEFT JOIN teacher_classes tc ON tc.user_id=u.id
+            WHERE u.role='teacher' GROUP BY u.id ORDER BY u.username
+        """).fetchall()
+        return jsonify([dict(r) for r in rows])
+
+    @bp.post("/api/teachers")
+    def create_teacher():
+        denied = require_admin()
+        if denied: return denied
+        d = body()
+        username = text(d.get("username"), "Username", 40)
+        password = str(d.get("password") or "")
+        classes = d.get("classes")
+        if len(username) < 3: raise ValueError("Username must contain at least 3 characters.")
+        if len(password) < 12: raise ValueError("Teacher password must contain at least 12 characters.")
+        if not isinstance(classes, list) or not classes:
+            raise ValueError("Assign at least one class to this teacher.")
+        clean_classes = sorted({text(x, "Class", 60) for x in classes})
+        try:
+            cur = db().execute("INSERT INTO users(username,password_hash,role) VALUES(?,?,'teacher')",
+                               (username, generate_password_hash(password)))
+            for class_name in clean_classes:
+                db().execute("INSERT INTO teacher_classes(user_id,class_name) VALUES(?,?)", (cur.lastrowid, class_name))
+            db().commit()
+        except sqlite3.IntegrityError:
+            db().rollback()
+            return jsonify(error="Username already exists."), 409
+        audit("create", "teacher", cur.lastrowid, {"username": username, "classes": clean_classes})
+        return jsonify(id=cur.lastrowid, username=username, role="teacher", classes=clean_classes), 201
+
+    @bp.put("/api/teachers/<int:teacher_id>")
+    def update_teacher(teacher_id):
+        denied = require_admin()
+        if denied: return denied
+        old = db().execute("SELECT id,username,role FROM users WHERE id=? AND role='teacher'", (teacher_id,)).fetchone()
+        if not old: return jsonify(error="Teacher not found."), 404
+        d = body()
+        classes = d.get("classes")
+        if not isinstance(classes, list) or not classes:
+            raise ValueError("Assign at least one class to this teacher.")
+        clean_classes = sorted({text(x, "Class", 60) for x in classes})
+        password = str(d.get("password") or "")
+        if password and len(password) < 12:
+            raise ValueError("Teacher password must contain at least 12 characters.")
+        db().execute("DELETE FROM teacher_classes WHERE user_id=?", (teacher_id,))
+        for class_name in clean_classes:
+            db().execute("INSERT INTO teacher_classes(user_id,class_name) VALUES(?,?)", (teacher_id,class_name))
+        if password:
+            db().execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(password),teacher_id))
+        db().commit()
+        audit("update", "teacher", teacher_id, {"classes": clean_classes, "password_reset": bool(password)})
+        return jsonify(id=teacher_id, username=old["username"], role="teacher", classes=clean_classes)
+
+    @bp.delete("/api/teachers/<int:teacher_id>")
+    def delete_teacher(teacher_id):
+        denied = require_admin()
+        if denied: return denied
+        old = db().execute("SELECT id,username FROM users WHERE id=? AND role='teacher'", (teacher_id,)).fetchone()
+        if not old: return jsonify(error="Teacher not found."), 404
+        db().execute("DELETE FROM users WHERE id=?", (teacher_id,))
+        db().commit()
+        audit("delete", "teacher", teacher_id, {"username": old["username"]})
+        return jsonify(deleted=True)
+
     @bp.get("/api/assessments")
     def list_assessments():
-        rows = db().execute("""
+        if session.get("role") == "teacher":
+            classes = assigned_classes()
+            if not classes: return jsonify([])
+            marks = ",".join("?" for _ in classes)
+            rows = db().execute(f"""
             SELECT a.*, s.name AS subject_name FROM assessments a
             LEFT JOIN subjects s ON s.id=a.subject_id
-            ORDER BY a.due_at, a.id
-        """).fetchall()
+            WHERE a.class_name IN ({marks}) ORDER BY a.due_at, a.id
+        """, classes).fetchall()
+        else:
+            rows = db().execute("""
+                SELECT a.*, s.name AS subject_name FROM assessments a
+                LEFT JOIN subjects s ON s.id=a.subject_id ORDER BY a.due_at, a.id
+            """).fetchall()
         return jsonify([dict(row) for row in rows])
 
     @bp.post("/api/assessments")
@@ -72,6 +174,8 @@ def init_extensions(app, db, text, num, body):
         d = body()
         title = text(d.get("title"), "Assessment title", 100)
         class_name = text(d.get("class_name", "General"), "Class", 60)
+        if session.get("role") == "teacher" and class_name not in assigned_classes():
+            return jsonify(error="You are not assigned to this class."), 403
         due_at = text(d.get("due_at"), "Due date", 40)
         reminder_at = text(d.get("reminder_at", ""), "Reminder date", 40, False)
         status = text(d.get("status", "scheduled"), "Status", 20)
@@ -97,6 +201,8 @@ def init_extensions(app, db, text, num, body):
         old = db().execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
         if not old:
             return jsonify(error="Assessment not found."), 404
+        if session.get("role") == "teacher" and old["class_name"] not in assigned_classes():
+            return jsonify(error="You are not assigned to this class."), 403
         d = body()
         title = text(d.get("title", old["title"]), "Assessment title", 100)
         class_name = text(d.get("class_name", old["class_name"]), "Class", 60)
@@ -136,6 +242,8 @@ def init_extensions(app, db, text, num, body):
 
     @bp.put("/api/settings")
     def update_settings():
+        denied = require_admin()
+        if denied: return denied
         d = body()
         allowed = {"school_name": 120, "academic_year": 20, "term_name": 40, "default_class": 60}
         if not d:
@@ -162,6 +270,8 @@ def init_extensions(app, db, text, num, body):
 
     @bp.get("/api/audit")
     def get_audit():
+        denied = require_admin()
+        if denied: return denied
         try:
             limit = min(max(int(request.args.get("limit", 50)), 1), 200)
             before_id = int(request.args.get("before_id", 2**63 - 1))
@@ -181,6 +291,8 @@ def init_extensions(app, db, text, num, body):
 
     @bp.get("/api/backup")
     def download_backup():
+        denied = require_admin()
+        if denied: return denied
         source = db()
         fd, path = tempfile.mkstemp(prefix="gradepilot-backup-", suffix=".sqlite3")
         os.close(fd)
