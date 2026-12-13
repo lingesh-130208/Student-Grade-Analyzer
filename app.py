@@ -1,6 +1,7 @@
 import csv, io, os, sqlite3, secrets
 from flask import Flask, g, jsonify, request, render_template, Response, session, redirect, url_for, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
+from gradepilot_extensions import init_extensions
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -228,6 +229,7 @@ def create_app(test_config=None):
             db().commit()
         except Exception: db().rollback(); raise
         return jsonify(imported_rows=count)
+    init_extensions(app, db, text, num, body)
     return app
 
 app=create_app()
