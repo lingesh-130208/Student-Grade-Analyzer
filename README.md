@@ -44,7 +44,7 @@ These are transparent project defaults; adjust them to match an institution's of
 - CSV exports prefix potentially executable spreadsheet formula cells to reduce CSV formula injection risk.
 - CSV imports are validated as a transaction; a bad row rolls back the complete batch.
 - Request bodies are limited to 2 MB. SQLite foreign keys and a 5-second busy timeout are enabled.
-- The app has a single-administrator sign-in flow. Multi-teacher identities and class-level permissions are not implemented yet.
+- The initial account is an administrator. Administrators can create teacher accounts and assign one or more classes; teacher access to student records, marks, assessments and dashboard metrics is scoped to assigned classes.
 - The application has not undergone an independent penetration test; do not use it for sensitive institutional records without an organizational security and privacy review.
 
 ## First-run administrator setup\n1. Install dependencies with `pip install -r requirements.txt`.\n2. Start locally with `python app.py`.\n3. Open `http://127.0.0.1:5000` and create the first administrator account. Use a unique password with at least 12 characters.\n4. Sign in with that account. The API is protected by the signed session and CSRF token; `/health` and `/auth/status` are the only public data-free status endpoints.\n5. To sign out, use the workspace **Sign out** control.\n\n## API
@@ -66,10 +66,13 @@ Use a persistent disk for `instance/gradepilot.sqlite3`; ephemeral container fil
 
 ## Administration API additions (development branch)
 
-The teacher-platform development branch adds:
+The teacher-platform branch adds:
 - Assessment schedule records with class, optional subject, due date, reminder timestamp and workflow status.
 - Editable workspace metadata (school name, academic year, term and default class).
-- Audit events for assessment and workspace-setting changes.
+- Audit events for assessment, workspace settings, teacher administration, student, subject, marks and CSV mutations.
+- In-app assessment reminders with per-user dismissal.
+- Teacher accounts with class-level authorization and an eight-hour session lifetime.
+- Login lockout after five failed attempts in the active 15-minute window.
 - A SQLite backup download endpoint that uses SQLite's online backup API and checks `PRAGMA integrity_check` before serving the snapshot.
 
 Additional endpoints:
@@ -81,7 +84,25 @@ Additional endpoints:
 | GET | `/api/audit` | Read recent audit events |
 | GET | `/api/backup` | Download a verified SQLite snapshot |
 
-The audit stream currently covers the new assessment and settings endpoints only. Existing student, subject, marks and CSV mutation routes still need audit instrumentation. Reminder timestamps are stored, but no email, SMS or push delivery scheduler is configured. Backup download is implemented; a tested restore workflow and off-site retention policy are still required before production use. These additions do not yet provide multi-teacher accounts or class-level authorization.
+Reminder notifications are in-app only; no email, SMS or push delivery provider is configured. The restore utility validates the backup, preserves the current database as a pre-restore copy, stages the restored database and atomically replaces the target. Stop every web worker before running it. Off-site encrypted retention still needs to be configured operationally. These features require a security/privacy review before real institutional records are used.
+
+## Backup and restore operations
+
+Download a database snapshot from **Settings → Database backup**. Store it encrypted in a separate, access-controlled location.
+
+To restore a snapshot, stop every GradePilot web worker first, then run:
+
+```bash
+python scripts/restore_backup.py --database /data/gradepilot.sqlite3 --backup /secure/gradepilot-backup.sqlite3
+```
+
+The restore utility checks SQLite integrity and required tables, creates a verified pre-restore copy of the current database, restores into a staging file, validates the staging file, and atomically replaces the target. Verify the application and records before restarting normal traffic. Never run a restore against a database that is actively being written.
+
+## Teacher account administration
+
+An administrator can create teacher accounts under **Settings → Teacher accounts & class access**. Assign exact class names, matching the class names on student records. Teachers can access only their assigned classes; administrator-only actions include workspace settings, teacher management, audit history, CSV import/export and database backup. Teachers can update student marks and schedule assessments only for their assigned classes.
+
+Teachers use the regular GradePilot sign-in page. Administrators should distribute temporary credentials securely and reset them when needed. There is no public teacher self-registration.
 
 ## Structure
 ```text
