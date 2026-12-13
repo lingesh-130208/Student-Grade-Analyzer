@@ -206,6 +206,8 @@ def init_extensions(app, db, text, num, body):
         d = body()
         title = text(d.get("title", old["title"]), "Assessment title", 100)
         class_name = text(d.get("class_name", old["class_name"]), "Class", 60)
+        if session.get("role") == "teacher" and class_name not in assigned_classes():
+            return jsonify(error="You are not assigned to the target class."), 403
         due_at = text(d.get("due_at", old["due_at"]), "Due date", 40)
         reminder_at = text(d.get("reminder_at", old["reminder_at"]), "Reminder date", 40, False)
         status = text(d.get("status", old["status"]), "Status", 20)
@@ -230,6 +232,8 @@ def init_extensions(app, db, text, num, body):
         old = db().execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
         if not old:
             return jsonify(error="Assessment not found."), 404
+        if session.get("role") == "teacher" and old["class_name"] not in assigned_classes():
+            return jsonify(error="You are not assigned to this class."), 403
         db().execute("DELETE FROM assessments WHERE id=?", (assessment_id,))
         db().commit()
         audit("delete", "assessment", assessment_id, {"before": dict(old)})
