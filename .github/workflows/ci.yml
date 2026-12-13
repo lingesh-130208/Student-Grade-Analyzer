@@ -19,7 +19,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q tests/test_api.py
+      - run: python -m pytest -q tests/test_api.py tests/test_extensions.py
 
   browser:
     name: Browser end-to-end
