@@ -1,320 +1,69 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot · Class Observatory</title><style>
-:root{--ink:#1d2940;--muted:#8190a4;--line:#e9edf4;--blue:#596ce8;--bg:#f6f8fc;--navy:#121e32}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif}.side{position:fixed;inset:0 auto 0 0;width:230px;background:var(--navy);color:#fff;padding:28px 18px;display:flex;flex-direction:column}.brand{font-size:20px;font-weight:800;letter-spacing:-1px;padding:4px 8px}.brand i{display:inline-grid;place-items:center;background:#6578f0;width:34px;height:34px;border-radius:10px;margin-right:9px;font-style:normal}.brand small{display:block;font-size:8px;letter-spacing:2px;color:#8695ad;margin:5px 0 0 46px}.cap{font-size:9px;letter-spacing:2px;color:#7e8ca4;margin:55px 10px 12px}.nav button{display:block;width:100%;border:0;background:none;color:#aab5c8;text-align:left;padding:13px;border-radius:8px;margin:4px 0;cursor:pointer}.nav button.active,.nav button:hover{background:#263650;color:#fff}.foot{margin-top:auto;color:#9aa8bd;font-size:10px;border:1px solid #2b3a52;border-radius:9px;padding:12px}.main{margin-left:230px;padding:0 42px;max-width:1600px}.top{height:72px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:#8c98a9;font-size:12px}.top b{color:#4c5a70}.live{color:#239a78;font-size:10px;font-weight:700;letter-spacing:1px}.head{display:flex;justify-content:space-between;align-items:end;padding:34px 0 24px}.eyebrow{font-size:9px;letter-spacing:2px;color:#8c98aa;font-weight:800}.head h1{font-size:27px;letter-spacing:-1px;margin:8px 0}.head p,.panel p{font-size:11px;color:var(--muted);margin:0}.btn{border:1px solid var(--line);background:white;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:700;font-size:11px;color:#56647a}.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.metric,.panel,.subject{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 8px 24px #1e2e4c08}.metric span{font-size:11px;color:#8490a2}.metric strong{display:block;font-size:27px;margin:12px 0 3px}.metric small{font-size:9px;color:#a0aaba}.cols{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:16px 0}.panel h2{font-size:14px;margin:0 0 5px}.panel-head{display:flex;justify-content:space-between;align-items:start;margin-bottom:18px}.bars{display:grid;gap:14px}.barrow{display:grid;grid-template-columns:100px 1fr 42px;gap:10px;align-items:center;font-size:10px;color:#718096}.track{height:7px;background:#f0f2f7;border-radius:8px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#95a1ff,#586ce8);border-radius:8px}table{border-collapse:collapse;width:100%;white-space:nowrap}th{text-align:left;font-size:8px;letter-spacing:1px;color:#9aa5b4;padding:10px;border-bottom:1px solid var(--line)}td{font-size:10px;color:#627087;padding:12px 10px;border-bottom:1px solid #f0f2f6}.tag{padding:5px 8px;border-radius:5px;background:#eef0ff;color:#5869d8;font-weight:700}.pass{background:#e9f7f1;color:#248d6d}.fail{background:#fff0ef;color:#c76560}.pending{background:#f2f4f7;color:#8792a1}.views[hidden]{display:none}.toolbar{display:flex;justify-content:space-between;align-items:center;margin:6px 0 15px}.toolbar h2{font-size:16px;margin:0 0 5px}.search{border:1px solid var(--line);border-radius:8px;padding:10px;width:220px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.subject h3{font-size:13px;margin:0 0 12px}.subject p{font-size:10px;color:#7f8ca0;line-height:1.8}.actions{display:flex;gap:6px;margin-top:12px}.actions button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 9px;font-size:9px;cursor:pointer}.notice{margin:0 0 12px;padding:11px 14px;border-radius:8px;background:#eaf7f1;color:#287e64;font-size:11px}.notice.err{background:#fff0ef;color:#b85b55}.modal{border:0;border-radius:14px;padding:24px;width:min(520px,calc(100% - 25px));box-shadow:0 25px 80px #16233e40}.modal::backdrop{background:#111c2e88;backdrop-filter:blur(3px)}.modal h2{margin:0 0 18px}.modal label{display:block;font-size:10px;font-weight:700;color:#66748a;margin:12px 0}.modal input{display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;margin-top:6px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal-foot{display:flex;justify-content:end;gap:8px;margin-top:18px}.muted{font-size:10px;color:#8b97a8}.empty{text-align:center;color:#9aa5b4;padding:22px;font-size:11px}.table-actions button{border:0;background:#f2f4f9;padding:6px;border-radius:5px;margin-right:3px;font-size:9px;cursor:pointer}@media(max-width:950px){.main{padding:0 20px}.metrics{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){.side{width:62px;padding:16px 7px}.brand{font-size:0;padding:0}.brand i{margin:0}.brand small,.cap,.nav button:not(.active),.foot{display:none}.nav button{font-size:0;text-align:center;padding:14px 2px}.main{margin-left:62px;padding:0 12px}.head{display:block;padding:24px 0}.head .btn{margin-top:12px}.head h1{font-size:22px}.metrics{gap:8px}.metric{padding:12px}.metric strong{font-size:21px}.grid{grid-template-columns:1fr}.search{width:100%}.toolbar{gap:8px;align-items:stretch;flex-direction:column}}
-</style><style id="gradepilot-refresh">
-/* GradePilot visual refresh — preserves the existing Flask/API interactions. */
-:root {
-  --ink:#17243b; --muted:#718098; --line:#e6ebf2; --blue:#4e63dc;
-  --blue-dark:#3449bf; --bg:#f6f8fc; --navy:#111c31; --surface:#fff;
-  --teal:#159a78; --shadow:0 10px 28px rgba(22,36,60,.055);
-}
-html { scroll-behavior:smooth; }
-body { background:var(--bg); color:var(--ink); font:14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-button,input { font:inherit; }
-button { transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
-button:focus-visible,input:focus-visible { outline:3px solid rgba(78,99,220,.2); outline-offset:2px; }
-::selection { background:#dfe5ff; color:#24358e; }
-.side { width:252px; padding:30px 17px 20px; background:linear-gradient(180deg,#121e34 0%,#101a2d 100%); border-right:1px solid rgba(255,255,255,.05); box-shadow:8px 0 32px rgba(17,28,49,.04); z-index:10; }
-.brand { font-size:21px; letter-spacing:-.8px; padding:4px 10px; }
-.brand i { width:38px;height:38px;border-radius:12px;margin-right:10px;background:linear-gradient(145deg,#7587ff,#4d60d8);box-shadow:0 7px 18px #5369df55;font-size:18px; }
-.brand small { margin:6px 0 0 49px;font-size:8px;letter-spacing:2.1px;color:#8291ad; }
-.cap { margin:48px 12px 12px;font-size:9px;font-weight:800;letter-spacing:1.8px;color:#687a98; }
-.nav { display:grid;gap:5px; }
-.nav button { display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:0;border-radius:9px;font-size:12px;font-weight:650;letter-spacing:.05px;color:#aab7cd;text-align:left; }
-.nav button.active,.nav button:hover { background:linear-gradient(90deg,#2a3c61,#243451);color:#fff;box-shadow:inset 3px 0 #8292ff; }
-.foot { margin: auto 2px 0;border:1px solid #2b3b57;background:#18263e;border-radius:11px;padding:14px 13px;line-height:1.9;color:#b1bfd3;font-size:10px; }
-.main { margin-left:252px;padding:0 46px 36px;max-width:1760px; }
-.top { height:76px;position:sticky;top:0;z-index:6;background:rgba(246,248,252,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);color:#8793a6;font-size:12px; }
-.top b { color:#42516a;font-weight:700; }
-.top-actions { display:flex;align-items:center;gap:18px; }
-.live { color:var(--teal);font-size:10px;font-weight:800;letter-spacing:.9px;white-space:nowrap; }
-.sync-status { color:#8793a6;font-size:10px;white-space:nowrap; }
-.sync-status:before { content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#24b58c;box-shadow:0 0 0 3px #24b58c20;vertical-align:1px; }
-.head { align-items:center;padding:38px 0 28px; }
-.eyebrow { display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:#edf0ff;color:#5668cc;font-size:9px;font-weight:850;letter-spacing:1.25px; }
-.head h1 { margin:12px 0 6px;font-size:31px;line-height:1.2;letter-spacing:-1.1px;font-weight:760;color:#17243b; }
-.head p,.panel p,.toolbar p { color:#7b879a;font-size:12px;line-height:1.55; }
-.btn { border:1px solid #e2e7ef;background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;font-size:11px;font-weight:700;color:#52617a;box-shadow:0 2px 5px #17243b06; }
-.btn:hover { border-color:#c8d0e1;background:#f9faff;box-shadow:0 5px 12px #17243b0c;transform:translateY(-1px); }
-.primary { background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 5px 12px #4e63dc26; }
-.primary:hover { background:var(--blue-dark);border-color:var(--blue-dark);color:#fff; }
-.metrics { grid-template-columns:repeat(4,minmax(0,1fr));gap:16px; }
-.metric,.panel,.subject { background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:20px;box-shadow:var(--shadow); }
-.metric { position:relative;min-height:126px;overflow:hidden; }
-.metric:after { content:"";position:absolute;right:-20px;top:-22px;width:88px;height:88px;border-radius:50%;background:#eef1ff;opacity:.85; }
-.metric:nth-child(2):after { background:#eaf7f3; }
-.metric:nth-child(3):after { background:#fff5e8; }
-.metric:nth-child(4):after { background:#edf4fb; }
-.metric span { position:relative;z-index:1;color:#7a879b;font-size:11px;font-weight:650; }
-.metric strong { position:relative;z-index:1;display:block;margin:13px 0 2px;font-size:29px;line-height:1.1;letter-spacing:-.8px;color:#192740; }
-.metric small { position:relative;z-index:1;color:#9aa5b5;font-size:10px; }
-.cols { gap:16px;margin:18px 0; }
-.panel { padding:21px; }
-.panel h2 { font-size:14px;letter-spacing:-.15px;font-weight:760;color:#24334d; }
-.panel-head { margin-bottom:21px; }
-.bars { gap:17px; }
-.barrow { grid-template-columns:minmax(90px,130px) minmax(70px,1fr) 56px;gap:13px;font-size:11px;color:#68768d; }
-.barrow b { color:#43516a;font-size:10px;text-align:right;font-weight:700; }
-.track { height:8px;background:#f0f2f7;border-radius:99px; }
-.fill { background:linear-gradient(90deg,#8593f7,#5268df);border-radius:99px;transition:width .5s ease; }
-table { min-width:760px; }
-th { color:#98a3b3;font-size:9px;font-weight:800;letter-spacing:.85px;padding:13px 12px;background:#fafbfe; }
-td { color:#53627a;font-size:11px;padding:14px 12px;border-bottom:1px solid #eef1f5; }
-tbody tr:hover { background:#fafbff; }
-td b { color:#263650;font-weight:700; }
-.tag { padding:5px 9px;border-radius:6px;background:#edf0ff;color:#4d60c9;font-size:10px; }
-.pass { background:#e8f7f1;color:#16815f; }
-.fail { background:#fff0ef;color:#c45e59; }
-.pending { background:#f1f3f6;color:#8591a1; }
-.toolbar { margin:8px 0 18px;gap:15px; }
-.toolbar h2 { color:#1d2b43;font-size:18px;letter-spacing:-.4px;font-weight:760; }
-.search { width:260px;padding:11px 13px;border:1px solid #e1e6ef;border-radius:8px;background:#fff;color:#25334c;font-size:12px; }
-.search::placeholder { color:#a4adbb; }
-.grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:15px; }
-.subject { padding:21px;transition:transform .18s ease,box-shadow .18s ease; }
-.subject:hover { transform:translateY(-2px);box-shadow:0 14px 32px rgba(22,36,60,.08); }
-.subject h3 { color:#263650;font-size:14px;font-weight:760; }
-.subject p { font-size:11px; }
-.actions { gap:8px; }
-.actions button,.table-actions button { border:1px solid #e7ebf2;background:#f8f9fc;border-radius:6px;padding:7px 10px;color:#53627a;font-size:10px;font-weight:650; }
-.actions button:hover,.table-actions button:hover { border-color:#cbd3e4;background:#eef1ff;color:#4358c7; }
-.notice { border:1px solid #d5eee4;background:#edf9f3;color:#197b5c;border-radius:9px;padding:12px 15px;font-size:12px; }
-.notice.err { border-color:#f3d6d2;background:#fff3f1;color:#b8524b; }
-.empty { padding:34px 20px;color:#8793a5;font-size:12px; }
-.modal { max-height:min(85vh,760px);overflow:auto;padding:27px;border-radius:16px; }
-.modal h2 { color:#1f2d46;font-size:19px;letter-spacing:-.4px; }
-.modal label { color:#58677e;font-size:11px; }
-.modal input { padding:11px 12px;border:1px solid #e1e6ef;border-radius:8px;font-size:12px; }
-.modal input:focus { border-color:#8794ee;outline:3px solid #5268df20; }
-.modal-foot { margin-top:22px; }
-.muted { color:#8995a7;font-size:11px; }
-#report-body { color:#42516a; }
-#report-body h2 { margin:12px 0 18px; }
-footer.muted { margin-top:22px;border-top:1px solid var(--line);padding-top:18px!important; }
-@media(max-width:1100px) {
-  .main { padding-left:28px;padding-right:28px; }
-  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@media(max-width:760px) {
-  .side { width:220px;padding-left:13px;padding-right:13px; }
-  .main { margin-left:220px;padding-left:20px;padding-right:20px; }
-  .top-actions { gap:9px; }
-  .sync-status { display:none; }
-}
-@media(max-width:650px) {
-  .side { inset:auto 0 0 0;width:100%;height:auto;min-height:66px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));display:block;border-right:0;border-top:1px solid #2b3b57;box-shadow:0 -8px 24px #111c3120; }
-  .brand,.cap,.foot { display:none; }
-  .nav { display:flex;align-items:stretch;justify-content:space-around;gap:3px; }
-  .nav button,.nav button:not(.active) { display:flex;flex:1;justify-content:center;align-items:center;min-width:0;margin:0;padding:11px 3px;border-radius:8px;font-size:10px;line-height:1.2;text-align:center;white-space:nowrap; }
-  .nav button.active,.nav button:hover { box-shadow:inset 0 2px #8292ff; }
-  .main { margin:0;padding:0 15px 94px;max-width:none; }
-  .top { height:62px;font-size:10px; }
-  .top-actions { gap:8px; }
-  .live { font-size:8px;letter-spacing:.45px; }
-  .top .btn { padding:8px 10px;font-size:10px; }
-  .head { display:block;padding:25px 0 19px; }
-  .head h1 { font-size:25px; }
-  .head > div:last-child { display:flex;gap:8px;margin-top:16px; }
-  .head .btn { flex:1;margin:0;font-size:10px;padding:10px 8px; }
-  .metrics { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
-  .metric { min-height:112px;padding:14px;border-radius:11px; }
-  .metric strong { margin-top:11px;font-size:24px; }
-  .metric span { font-size:10px; }
-  .metric small { font-size:9px; }
-  .cols,.grid { grid-template-columns:1fr;gap:12px;margin:13px 0; }
-  .panel { padding:16px;border-radius:11px; }
-  .barrow { grid-template-columns:94px minmax(48px,1fr) 46px;gap:8px;font-size:10px; }
-  .toolbar { align-items:stretch;flex-direction:column; }
-  .toolbar > div:last-child { display:flex;gap:7px; }
-  .search { flex:1;width:auto;min-width:0; }
-  .toolbar .btn { white-space:nowrap; }
-  .row { grid-template-columns:1fr;gap:0; }
-  .modal { padding:21px 17px; }
-}
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after { scroll-behavior:auto!important;transition:none!important;animation:none!important; }
-}
-@media print {
-  body { background:#fff;color:#111; }
-  .side,.top,.head,.notice,.modal-foot,footer { display:none!important; }
-  .main { margin:0;padding:0;max-width:none; }
-  .views[hidden] { display:none!important; }
-  #report-modal { display:block!important;position:static;max-width:none;width:100%;padding:0;box-shadow:none; }
-}
-</style><style id="gradepilot-editorial-observatory">
-/* GradePilot — Editorial Observatory design system */
-:root{
- --ink:#203b32;--muted:#78877c;--line:#dce3d8;--blue:#315b49;
- --blue-dark:#234637;--bg:#f4f1e8;--navy:#e9eee5;--surface:#fffdf7;
- --teal:#a66c22;--shadow:0 8px 24px rgba(35,57,43,.055);
-}
-html{background:var(--bg);scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:Inter,"Aptos",system-ui,sans-serif;line-height:1.55}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.18;background-image:linear-gradient(rgba(50,79,61,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(50,79,61,.035) 1px,transparent 1px);background-size:28px 28px}
-.side{width:246px;padding:28px 18px 20px;background:#e9eee5;color:var(--ink);border-right:1px solid #d8e0d5;box-shadow:none}
-.brand{font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:700;letter-spacing:-1.1px;color:#203b32;padding:4px 8px}
-.brand i{display:inline-grid;place-items:center;background:#315b49;color:#f9f6ec;width:37px;height:37px;border-radius:4px;margin-right:10px;font-family:Georgia,serif;font-size:20px}
-.brand small{font-family:Inter,system-ui,sans-serif;font-size:8px;letter-spacing:2.25px;color:#7a897d;margin:7px 0 0 48px}
-.cap{margin:48px 10px 12px;color:#9a8053;font-size:9px;font-weight:800;letter-spacing:1.8px}
-.nav{display:grid;gap:5px}
-.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 13px;margin:0;border:1px solid transparent;border-radius:4px;color:#627367;font-size:12px;font-weight:650;text-align:left}
-.nav button.active,.nav button:hover{background:#dce7dc;border-color:#d0ddcf;color:#214a39;box-shadow:inset 3px 0 #b37a31}
-.foot{margin:auto 2px 0;border:1px solid #d5dfd3;background:#f2f4ec;border-radius:4px;padding:13px;color:#496153;font-size:10px;line-height:1.9}
-.main{margin-left:246px;padding:0 48px 42px;max-width:1760px}
-.top{height:70px;position:sticky;top:0;z-index:6;background:rgba(244,241,232,.94);backdrop-filter:blur(12px);border-bottom:1px solid #dce3d8;color:#829083;font-size:11px}
-.top b{color:#294a3c;font-weight:750}
-.top-actions{display:flex;align-items:center;gap:17px}
-.live{color:#315b49;font-size:9px;font-weight:850;letter-spacing:1.15px}
-.sync-status{color:#8a9588;font-size:10px}
-.sync-status:before{background:#a66c22;box-shadow:0 0 0 3px #a66c2220}
-.head{align-items:center;padding:38px 0 27px}
-.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;border-radius:0;background:transparent;color:#a16c2d;font-size:9px;font-weight:850;letter-spacing:1.8px}
-.head h1{font-family:Georgia,"Times New Roman",serif;font-size:35px;line-height:1.16;letter-spacing:-.8px;font-weight:500;color:#203b32;margin:10px 0 8px}
-.head p,.panel p,.toolbar p{color:#7b897d;font-size:12px;line-height:1.6}
-.btn{border:1px solid #d6dfd4;background:#fffdf7;border-radius:4px;padding:10px 14px;cursor:pointer;font-size:11px;font-weight:700;color:#496153;box-shadow:none}
-.btn:hover{border-color:#aabca9;background:#f4f7ef;box-shadow:0 4px 12px rgba(35,57,43,.07);transform:translateY(-1px)}
-.primary{background:#315b49;color:#fffdf7;border-color:#315b49;box-shadow:none}
-.primary:hover{background:#234637;border-color:#234637;color:#fff}
-.metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-.metric,.panel,.subject{background:var(--surface);border:1px solid #e1e5da;border-radius:5px;padding:19px;box-shadow:var(--shadow)}
-.metric{position:relative;min-height:130px;overflow:hidden}
-.metric:after{content:"";position:absolute;right:14px;top:15px;width:8px;height:8px;border-radius:50%;background:#b17b38;opacity:.8}
-.metric:nth-child(2):after{background:#5c8b70}
-.metric:nth-child(3):after{background:#c18b43}
-.metric:nth-child(4):after{background:#849887}
-.metric span{color:#7d897e;font-size:10px;font-weight:750;letter-spacing:.65px;text-transform:uppercase}
-.metric strong{display:block;margin:17px 0 4px;font-family:Georgia,"Times New Roman",serif;font-size:34px;line-height:1;color:#234637;letter-spacing:-.6px}
-.metric small{color:#9aa397;font-size:10px}
-.cols{gap:14px;margin:17px 0}
-.panel{padding:21px}
-.panel h2{font-family:Georgia,"Times New Roman",serif;font-size:18px;letter-spacing:-.25px;font-weight:600;color:#274638}
-.panel-head{margin-bottom:20px}
-.bars{gap:16px}
-.barrow{grid-template-columns:minmax(90px,130px) minmax(70px,1fr) 56px;gap:13px;font-size:11px;color:#68796c}
-.barrow b{color:#385746;font-size:10px;text-align:right;font-weight:750}
-.track{height:7px;background:#edf0e8;border-radius:0}
-.fill{background:#527b62;border-radius:0;transition:width .5s ease}
-.barrow:nth-child(3n) .fill{background:#b27a36}
-table{min-width:760px}
-th{color:#8b9687;font-size:9px;font-weight:850;letter-spacing:1px;padding:13px 12px;background:#f5f6ef;border-bottom:1px solid #e1e6dc}
-td{color:#657568;font-size:11px;padding:14px 12px;border-bottom:1px solid #edf0e8}
-tbody tr:hover{background:#f8f8f1}
-td b{color:#294a3b;font-weight:750}
-.tag{padding:5px 8px;border-radius:3px;background:#edf0e6;color:#486b54;font-size:10px;font-weight:750}
-.pass{background:#e6f0e7;color:#2c6847}
-.fail{background:#f8ece5;color:#a95c40}
-.pending{background:#f1f0e8;color:#8b8a78}
-.toolbar{margin:8px 0 18px;gap:15px}
-.toolbar h2{font-family:Georgia,"Times New Roman",serif;color:#234637;font-size:23px;letter-spacing:-.4px;font-weight:600}
-.search{width:260px;padding:11px 13px;border:1px solid #dce3d8;border-radius:4px;background:#fffdf7;color:#294a3b;font-size:12px}
-.search::placeholder{color:#a1aa9d}
-.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.subject{padding:21px;transition:transform .18s ease,box-shadow .18s ease}
-.subject:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(35,57,43,.09)}
-.subject h3{font-family:Georgia,"Times New Roman",serif;color:#294a3b;font-size:18px;font-weight:600}
-.subject p{font-size:11px;line-height:1.9}
-.actions{gap:8px}
-.actions button,.table-actions button{border:1px solid #dce3d8;background:#f7f7ef;border-radius:3px;padding:7px 10px;color:#526b59;font-size:10px;font-weight:700}
-.actions button:hover,.table-actions button:hover{border-color:#b4c5b2;background:#eaf0e6;color:#244b38}
-.notice{border:1px solid #d4e4d2;background:#edf4e9;color:#315f43;border-radius:4px;padding:12px 15px;font-size:12px}
-.notice.err{border-color:#efd4c8;background:#fbefea;color:#9f513d}
-.empty{padding:34px 20px;color:#899487;font-size:12px}
-.modal{max-height:min(85vh,760px);overflow:auto;padding:28px;border:1px solid #dce3d8;border-radius:6px;background:#fffdf7}
-.modal::backdrop{background:rgba(26,49,38,.55);backdrop-filter:blur(2px)}
-.modal h2{font-family:Georgia,"Times New Roman",serif;color:#234637;font-size:23px;font-weight:600}
-.modal label{color:#586f5d;font-size:11px}
-.modal input{padding:11px 12px;border:1px solid #dce3d8;border-radius:4px;font-size:12px;background:#fffefa}
-.modal input:focus{border-color:#75967d;outline:3px solid #527b621c}
-.modal-foot{margin-top:22px}
-.muted{color:#899487;font-size:11px}
-#report-body{color:#526b59}
-#report-body h2{margin:12px 0 18px}
-footer.muted{margin-top:24px;border-top:1px solid #dce3d8;padding-top:18px!important}
-button:focus-visible,input:focus-visible{outline:3px solid #b27a3640;outline-offset:2px}
-::selection{background:#dce8d8;color:#1e4433}
-@media(max-width:1100px){.main{padding-left:28px;padding-right:28px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.side{width:218px;padding-left:13px;padding-right:13px}.main{margin-left:218px;padding-left:20px;padding-right:20px}.top-actions{gap:9px}.sync-status{display:none}}
-@media(max-width:650px){
- .side{inset:auto 0 0;width:100%;height:auto;min-height:66px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));display:block;border-right:0;border-top:1px solid #d3ddd0;background:#e9eee5;box-shadow:0 -8px 24px rgba(35,57,43,.1)}
- .brand,.cap,.foot{display:none}
- .nav{display:flex;align-items:stretch;justify-content:space-around;gap:3px}
- .nav button,.nav button:not(.active){display:flex;flex:1;justify-content:center;align-items:center;min-width:0;margin:0;padding:11px 3px;border-radius:3px;font-size:10px;line-height:1.2;text-align:center;white-space:nowrap}
- .nav button.active,.nav button:hover{box-shadow:inset 0 2px #b27a36}
- .main{margin:0;padding:0 15px 94px;max-width:none}
- .top{height:62px;font-size:10px}
- .top-actions{gap:8px}
- .live{font-size:8px;letter-spacing:.45px}
- .top .btn{padding:8px 10px;font-size:10px}
- .head{display:block;padding:25px 0 19px}
- .head h1{font-size:29px}
- .head>div:last-child{display:flex;gap:8px;margin-top:16px}
- .head .btn{flex:1;margin:0;font-size:10px;padding:10px 8px}
- .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .metric{min-height:112px;padding:14px;border-radius:4px}
- .metric strong{margin-top:14px;font-size:28px}
- .metric span{font-size:9px}
- .metric small{font-size:9px}
- .cols,.grid{grid-template-columns:1fr;gap:12px;margin:13px 0}
- .panel{padding:16px;border-radius:4px}
- .barrow{grid-template-columns:94px minmax(48px,1fr) 46px;gap:8px;font-size:10px}
- .toolbar{align-items:stretch;flex-direction:column}
- .toolbar>div:last-child{display:flex;gap:7px}
- .search{flex:1;width:auto;min-width:0}
- .toolbar .btn{white-space:nowrap}
- .row{grid-template-columns:1fr;gap:0}
- .modal{padding:21px 17px}
-}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-@media print{body{background:#fff;color:#111}.side,.top,.head,.notice,.modal-foot,footer{display:none!important}.main{margin:0;padding:0;max-width:none}.views[hidden]{display:none!important}#report-modal{display:block!important;position:static;max-width:none;width:100%;padding:0;box-shadow:none}}
-</style></head><body>
-<aside class="side"><div class="brand"><i>G</i>gradepilot<small>ACADEMIC WORKSPACE</small></div><div class="cap">WORKSPACE</div><nav class="nav"><button class="active" data-view="overview">◫　Overview</button><button data-view="students">♙　Students</button><button data-view="subjects">▤　Subjects</button><button data-view="reports">▧　Reports & insights</button></nav><div class="foot">● Local workspace<br><span style="color:#71819a">Your records stay in your database.</span></div></aside>
-<main class="main"><div class="top"><span>Workspace　/　<b id="crumb">Overview</b></span><span class="top-actions"><span class="live">● SECURE WORKSPACE</span><span class="sync-status" id="sync-status">Live updates on</span><button class="btn" onclick="logout()">Sign out</button></span></div><header class="head"><div><div class="eyebrow" id="eyebrow">YOUR ACADEMIC PULSE</div><h1 id="title">Good morning, educator.</h1><p id="subtitle">A clear view of your class, progress and performance.</p></div><div><button class="btn" onclick="exportCsv()">↓ Export CSV</button> <button class="btn primary" id="add-student">＋ Add student</button></div></header><div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<section id="overview" class="views"><div class="metrics"><div class="metric"><span>Total students</span><strong id="m-students">—</strong><small>Registered learners</small></div><div class="metric"><span>Class average</span><strong id="m-average">—%</strong><small>Across assessed records</small></div><div class="metric"><span>Pass rate</span><strong id="m-pass">—%</strong><small>Meeting every pass threshold</small></div><div class="metric"><span>Subjects</span><strong id="m-subjects">—</strong><small>Configured subjects</small></div></div><div class="cols"><article class="panel"><div class="panel-head"><div><h2>Subject pulse</h2><p>Average percentage by subject</p></div></div><div class="bars" id="subject-bars"></div></article><article class="panel"><div class="panel-head"><div><h2>Grade distribution</h2><p>Based on students with recorded marks</p></div></div><div class="bars" id="grade-bars"></div></article></div><article class="panel"><div class="panel-head"><div><h2>Class leaders</h2><p>Ranked by average percentage</p></div><button class="btn" onclick="go('students')">View students →</button></div><div id="leaders"></div></article></section>
-<section id="students" class="views" hidden><div class="toolbar"><div><h2>Student directory</h2><p>Maintain student records and assessment results.</p></div><div><input id="search" class="search" placeholder="Search name or roll number"><button class="btn primary" onclick="openStudent()">＋ New</button></div></div><article class="panel" id="student-table"></article></section>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GradePilot · Academic Workspace</title>
+<style>
+:root{color-scheme:dark;--bg:#061a14;--bg2:#08251b;--side:#04170f;--panel:rgba(13,54,38,.78);--panel2:#103e2c;--line:rgba(86,220,151,.22);--green:#27e889;--mint:#8dffc0;--gold:#f4c95d;--purple:#b99aff;--red:#ff7774;--text:#effff5;--muted:#9bb9a8;--shadow:0 16px 42px rgba(0,0,0,.24)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% -10%,#0b5636 0,transparent 38%),radial-gradient(ellipse at 4% 100%,#073b2a 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.5 "DM Sans",Inter,system-ui,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;transition:.18s ease}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.side{position:fixed;inset:0 auto 0 0;width:244px;padding:27px 17px 18px;background:linear-gradient(180deg,rgba(3,28,18,.97),rgba(3,20,14,.98));border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:10;backdrop-filter:blur(20px)}.brand{font-size:23px;font-weight:850;letter-spacing:-1px;padding:5px 9px}.brand i{display:inline-grid;place-items:center;width:37px;height:37px;border-radius:12px;margin-right:9px;background:linear-gradient(145deg,#34f39a,#078c53);color:#042115;font-style:normal;box-shadow:0 0 25px #1ce88955}.brand small{display:block;margin:5px 0 0 48px;color:var(--muted);font-size:8px;letter-spacing:2px}.cap{margin:43px 11px 10px;color:#5e9275;font-size:9px;font-weight:800;letter-spacing:1.8px}.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:none;color:#a5c4b2;text-align:left;padding:12px 13px;border-radius:11px;font-size:12px;font-weight:650}.nav button:hover{background:#0d3526;color:white}.nav button.active{background:linear-gradient(100deg,#0c7447,#0b4c32);border-color:#2ce88d77;color:white;box-shadow:0 0 22px #17e78326,inset 0 0 16px #1be47a18}.foot{margin-top:auto;padding:13px;border:1px solid var(--line);border-radius:12px;background:#09291d;color:#c7e6d3;font-size:10px;line-height:1.9}
+.main{margin-left:244px;padding:0 42px 44px;max-width:1800px}.top{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:8;background:rgba(5,26,18,.86);backdrop-filter:blur(18px);color:var(--muted);font-size:11px}.top b{color:var(--text)}.top-actions{display:flex;align-items:center;gap:12px}.live{color:var(--mint);font-size:9px;font-weight:800;letter-spacing:1.1px}.btn{border:1px solid var(--line);background:#0b3022;color:var(--text);border-radius:10px;padding:10px 14px;font-size:11px;font-weight:700}.btn:hover{border-color:#4df2a0;background:#10432e;transform:translateY(-1px)}.primary{background:linear-gradient(120deg,#31ef91,#0fb86c);border-color:#6dffb6;color:#042316;box-shadow:0 6px 22px #16db7c38}.primary:hover{background:linear-gradient(120deg,#79ffb9,#21d980);color:#042316}.head{display:flex;justify-content:space-between;align-items:end;padding:31px 0 22px}.eyebrow{color:var(--mint);font-size:9px;letter-spacing:1.8px;font-weight:850}.head h1{margin:8px 0 5px;font-size:29px;letter-spacing:-.8px}.head p,.sub{margin:0;color:var(--muted);font-size:12px}.head-actions{display:flex;gap:8px}.notice{margin:0 0 14px;padding:11px 14px;border:1px solid #31d98755;border-radius:10px;background:#0b3b29;color:#b7ffd5;font-size:11px}.notice.err{border-color:#ff777455;background:#3b1918;color:#ffc2bc}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.metric,.panel,.subject{background:linear-gradient(145deg,rgba(18,70,48,.84),rgba(7,39,27,.9));border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(18px)}.metric{min-height:118px;position:relative;overflow:hidden}.metric:after{content:"";position:absolute;right:-20px;top:-27px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#24e88838,transparent 70%)}.metric span{color:var(--muted);font-size:11px}.metric strong{display:block;font-size:28px;line-height:1.2;margin:12px 0 3px;letter-spacing:-.7px}.metric small{color:var(--mint);font-size:10px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:16px 0}.panel h2{font-size:15px;margin:0 0 4px}.panel p{font-size:11px;color:var(--muted);margin:0 0 16px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.bars{display:grid;gap:13px}.barrow{display:grid;grid-template-columns:110px minmax(60px,1fr) 54px;gap:10px;align-items:center;color:var(--muted);font-size:10px}.barrow b{color:var(--text);text-align:right}.track{height:8px;border-radius:20px;background:#061b13;overflow:hidden}.fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#08b96a,#74ffb2);box-shadow:0 0 14px #25e88b55}table{border-collapse:collapse;width:100%;white-space:nowrap;min-width:700px}th{text-align:left;padding:12px 10px;background:#08271b;color:#77a58a;font-size:9px;letter-spacing:.8px;border-bottom:1px solid var(--line)}td{padding:12px 10px;color:#d0e8d9;font-size:11px;border-bottom:1px solid #ffffff0b}tbody tr:hover{background:#ffffff08}td b{color:white}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#143e2c;color:var(--mint);font-size:9px;font-weight:800}.pass{background:#0d5133;color:#8effbd}.fail{background:#512523;color:#ffaaa4}.pending{background:#343627;color:#e5d69c}.views[hidden]{display:none}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:5px 0 16px}.toolbar h2{font-size:18px;margin:0 0 3px}.toolbar p{margin:0;color:var(--muted);font-size:11px}.toolbar>div:last-child{display:flex;gap:8px;align-items:center}.search,.field{border:1px solid var(--line);background:#061f16;color:var(--text);border-radius:10px;padding:10px 12px;font-size:11px}.search{width:260px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.subject h3{font-size:14px;margin:0 0 9px}.subject p{font-size:10px;line-height:1.8;color:var(--muted)}.actions{display:flex;gap:7px}.actions button,.table-actions button{border:1px solid var(--line);background:#0a2b1e;color:#c8efda;border-radius:7px;padding:6px 9px;font-size:9px}.empty{text-align:center;padding:28px;color:var(--muted);font-size:11px}.modal{border:1px solid var(--line);border-radius:16px;background:#09271b;color:var(--text);padding:24px;width:min(520px,calc(100% - 24px));box-shadow:0 25px 90px #0009}.modal::backdrop{background:#0009;backdrop-filter:blur(6px)}.modal h2{margin:0 0 15px}.modal label{display:block;color:var(--muted);font-size:10px;margin:12px 0}.modal input{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#041b12;color:white}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal-foot{display:flex;justify-content:end;gap:8px;margin-top:18px}.muted{color:var(--muted);font-size:10px}.setting-row{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid #ffffff12}.setting-row strong{font-size:12px}.setting-row span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.toggle{width:38px;height:22px;border-radius:20px;background:#0f7446;border:1px solid #48e99b;position:relative}.toggle:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#b8ffd4}
+@media(max-width:1100px){.main{padding:0 24px 36px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.side{width:210px;padding:18px 12px}.main{margin-left:210px;padding:0 18px 30px}.cols{grid-template-columns:1fr}.top-actions{gap:6px}.live{display:none}}
+@media(max-width:620px){.side{inset:auto 0 0;width:100%;height:auto;padding:7px 7px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line)}.brand,.cap,.foot{display:none}.nav{display:flex;justify-content:space-around;gap:2px}.nav button{flex:1;text-align:center;padding:11px 2px;font-size:9px;white-space:nowrap}.main{margin:0;padding:0 13px 92px}.top{height:58px}.head{display:block;padding:23px 0 17px}.head h1{font-size:24px}.head-actions{margin-top:13px}.head-actions .btn{flex:1}.metrics{gap:8px}.metric{padding:13px;min-height:102px}.metric strong{font-size:23px}.cols,.grid{grid-template-columns:1fr;gap:11px}.toolbar{align-items:stretch;flex-direction:column}.toolbar>div:last-child{display:flex}.search{width:100%;min-width:0;flex:1}.row{grid-template-columns:1fr}.panel{padding:14px}.top .btn{padding:8px 10px}.nav button.active{box-shadow:inset 0 2px var(--green)}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<aside class="side"><div class="brand"><i>✦</i>GradePilot<small>ACADEMIC WORKSPACE</small></div><div class="cap">WORKSPACE</div><nav class="nav">
+<button class="active" data-view="overview">◈　Overview</button><button data-view="students">♙　Students</button><button data-view="subjects">▦　Subjects</button><button data-view="gradebook">▤　Gradebook</button><button data-view="assessments">✓　Assessments</button><button data-view="reports">▥　Reports</button><button data-view="settings">⚙　Settings</button>
+</nav><div class="foot">● SECURE WORKSPACE<br><span style="color:#8cb19a">Your records stay in your database.</span></div></aside>
+<main class="main"><div class="top"><span>Workspace　/　<b id="crumb">Overview</b></span><span class="top-actions"><span class="live">● SECURE WORKSPACE</span><span id="sync" class="muted">Live data</span><button class="btn" onclick="logout()">Sign out</button></span></div>
+<header class="head"><div><div class="eyebrow" id="eyebrow">YOUR ACADEMIC PULSE</div><h1 id="title">Good morning, educator.</h1><p id="subtitle">A clear view of your class, progress and performance.</p></div><div class="head-actions"><button class="btn" onclick="exportCsv()">↓ Export CSV</button><button class="btn primary" id="add-student" onclick="openStudent()">＋ Add student</button></div></header><div id="notice" class="notice" hidden role="status" aria-live="polite"></div>
+<section id="overview" class="views"><div class="metrics"><div class="metric"><span>Total students</span><strong id="m-students">—</strong><small>Registered learners</small></div><div class="metric"><span>Class average</span><strong id="m-average">—</strong><small>Across assessed records</small></div><div class="metric"><span>Pass rate</span><strong id="m-pass">—</strong><small>Meeting pass thresholds</small></div><div class="metric"><span>Subjects</span><strong id="m-subjects">—</strong><small>Configured subjects</small></div></div><div class="cols"><article class="panel"><h2>Subject performance</h2><p>Average percentage by subject</p><div class="bars" id="subject-bars"></div></article><article class="panel"><h2>Grade distribution</h2><p>Based on students with recorded marks</p><div class="bars" id="grade-bars"></div></article></div><article class="panel"><div class="panel-head"><div><h2>Class leaders</h2><p>Ranked by average percentage</p></div><button class="btn" onclick="go('students')">View students →</button></div><div id="leaders"></div></article></section>
+<section id="students" class="views" hidden><div class="toolbar"><div><h2>Student directory</h2><p>Manage student records and follow individual progress.</p></div><div><input id="student-search" class="search" placeholder="Search name, roll or class"><button class="btn primary" onclick="openStudent()">＋ New</button></div></div><article class="panel" id="student-table"></article></section>
 <section id="subjects" class="views" hidden><div class="toolbar"><div><h2>Subject catalogue</h2><p>Configure maximum marks and pass thresholds.</p></div><button class="btn primary" onclick="openSubject()">＋ Add subject</button></div><div class="grid" id="subject-grid"></div></section>
-<section id="reports" class="views" hidden><div class="cols"><article class="panel"><h2>Class insights</h2><p>Calculated directly from saved records.</p><div id="insights" class="bars" style="margin-top:15px"></div></article><article class="panel"><h2>CSV data exchange</h2><p style="margin:6px 0 16px">Import headers: roll_number, full_name, subject, score. Optional: class_name, assessment.</p><input id="csv" type="file" accept=".csv"><p style="margin:14px 0"><button class="btn primary" onclick="importCsv()">Import records</button> <button class="btn" onclick="exportCsv()">Export results</button></p></article></div></section>
+<section id="gradebook" class="views" hidden><div class="toolbar"><div><h2>Marks register</h2><p>All recorded marks across students, subjects and assessments.</p></div><input id="gradebook-search" class="search" placeholder="Filter marks register"></div><article class="panel" id="gradebook-table"></article></section>
+<section id="assessments" class="views" hidden><div class="toolbar"><div><h2>Assessment records</h2><p>Assessment names already recorded in student marks.</p></div><span class="tag">Live database records</span></div><div class="metrics" id="assessment-metrics"></div><article class="panel" style="margin-top:15px" id="assessment-table"></article></section>
+<section id="reports" class="views" hidden><div class="cols"><article class="panel"><h2>Class insights</h2><p>Calculated directly from saved records.</p><div id="insights" class="bars"></div></article><article class="panel"><h2>CSV data exchange</h2><p>Import headers: roll_number, full_name, subject, score. Optional: class_name, assessment.</p><input id="csv" type="file" accept=".csv"><p style="margin-top:14px"><button class="btn primary" onclick="importCsv()">Import records</button> <button class="btn" onclick="exportCsv()">Export results</button></p></article></div><article class="panel"><h2>Grade distribution</h2><p>Current saved results</p><div id="report-grades" class="bars"></div></article></section>
+<section id="settings" class="views" hidden><div class="cols"><article class="panel"><h2>Grading scale</h2><p>Current grading rules applied by the application.</p><div id="grade-rules"></div></article><article class="panel"><h2>Workspace information</h2><p>Application and data configuration.</p><div class="setting-row"><div><strong>Storage</strong><span>SQLite database managed by GradePilot</span></div><span class="tag">Local database</span></div><div class="setting-row"><div><strong>Authentication</strong><span>Session-based sign-in with CSRF protection</span></div><span class="tag">Enabled</span></div><div class="setting-row"><div><strong>Data export</strong><span>CSV export with spreadsheet-formula protection</span></div><span class="tag">Available</span></div><div class="setting-row"><div><strong>Responsive layout</strong><span>Desktop, tablet and mobile navigation</span></div><span class="tag">Enabled</span></div></article></div></section>
 <footer class="muted" style="padding:20px 2px">GradePilot · Make every mark meaningful.</footer></main>
 <dialog id="student-modal" class="modal"><form id="student-form"><h2 id="student-form-title">Add student</h2><input type="hidden" id="student-id"><label>Full name<input id="student-name" required maxlength="100"></label><div class="row"><label>Roll number<input id="student-roll" required maxlength="30"></label><label>Class / section<input id="student-class" value="II AIML" maxlength="60"></label></div><label>Email (optional)<input id="student-email" type="email"></label><div class="modal-foot"><button type="button" class="btn" onclick="closeModal('student-modal')">Cancel</button><button class="btn primary">Save student</button></div></form></dialog>
 <dialog id="subject-modal" class="modal"><form id="subject-form"><h2 id="subject-form-title">Add subject</h2><input type="hidden" id="subject-id"><label>Subject name<input id="subject-name" required maxlength="80"></label><div class="row"><label>Maximum marks<input id="subject-max" type="number" min="1" max="1000" value="100" required></label><label>Pass marks<input id="subject-pass" type="number" min="0" max="1000" value="35" required></label></div><div class="modal-foot"><button type="button" class="btn" onclick="closeModal('subject-modal')">Cancel</button><button class="btn primary">Save subject</button></div></form></dialog>
 <dialog id="marks-modal" class="modal"><form id="marks-form"><h2>Record assessment marks</h2><p class="muted" id="marks-student"></p><label>Assessment name<input id="assessment" value="Semester 1" required></label><div id="mark-inputs"></div><div class="modal-foot"><button type="button" class="btn" onclick="closeModal('marks-modal')">Cancel</button><button class="btn primary">Save marks</button></div></form></dialog>
 <dialog id="report-modal" class="modal"><h2>Student report</h2><div id="report-body"></div><div class="modal-foot"><button class="btn" onclick="closeModal('report-modal')">Close</button><button class="btn primary" onclick="window.print()">Print</button></div></dialog>
 <script>
-const CSRF={{ csrf_token|tojson }};const $=id=>document.getElementById(id),S={students:[],subjects:[],dash:null,active:null};
-const req=async(url,opt={})=>{opt.headers={...(opt.headers||{}),...(opt.method&&opt.method!=='GET'?{'X-CSRF-Token':CSRF}:{})};let r=await fetch(url,opt),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return j},send=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function note(s,err=false){$('notice').hidden=false;$('notice').className='notice'+(err?' err':'');$('notice').textContent=s;clearTimeout(note.t);note.t=setTimeout(()=>$('notice').hidden=true,4000)}
-function closeModal(id){$(id).close()}
-async function logout(){try{await req("/auth/logout",{method:"POST",headers:{"X-CSRF-Token":CSRF}});location.href="/"}catch(e){note(e.message,true)}}
-async function load(){[S.dash,S.students,S.subjects]=await Promise.all([req('/api/dashboard'),req('/api/students'),req('/api/subjects')]);draw();if($('sync-status'))$('sync-status').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});}
-function draw(){let d=S.dash;$('m-students').textContent=d.students;$('m-average').textContent=d.class_average+'%';$('m-pass').textContent=d.pass_rate+'%';$('m-subjects').textContent=d.subjects;
-$('subject-bars').innerHTML=d.subject_stats.length?d.subject_stats.map(x=>bar(x.name,x.average,x.entries?x.average+'%':'—')).join(''):'<div class="empty">Add subjects and marks to see insights.</div>';
-$('grade-bars').innerHTML=Object.entries(d.grades).map(([k,v])=>bar(k,d.assessed?(v/d.assessed)*100:0,d.assessed?v+' · '+Math.round((v/d.assessed)*100)+'%':'0')).join('');
-$('leaders').innerHTML=d.leaderboard.length?table(d.leaderboard,true):'<div class="empty">No results yet. Add students, subjects and marks to start.</div>';
-$('student-table').innerHTML=table(S.students,false);$('subject-grid').innerHTML=S.subjects.length?S.subjects.map(x=>'<article class="subject"><h3>'+esc(x.name)+'</h3><p>Maximum marks: <b>'+x.max_marks+'</b><br>Pass threshold: <b>'+x.pass_marks+'</b></p><div class="actions"><button onclick="editSubject('+x.id+')">Edit</button><button onclick="removeSubject('+x.id+')">Remove</button></div></article>').join(''):'<div class="panel empty">No subjects yet.</div>';
-$('insights').innerHTML=[['Registered students',d.students],['Subjects configured',d.subjects],['Students assessed',d.assessed],['Class average',d.class_average+'%'],['Pass rate',d.pass_rate+'%'],['Not yet assessed',d.students-d.assessed]].map(x=>'<div class="barrow"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')}
+const CSRF={{ csrf_token|tojson }},$=id=>document.getElementById(id),S={dash:null,students:[],subjects:[],reports:[],active:null,view:'overview'};
+const req=async(url,opt={})=>{opt.headers={...(opt.headers||{}),...(opt.method&&opt.method!=='GET'?{'X-CSRF-Token':CSRF}:{})};const r=await fetch(url,opt),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return j},send=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function note(s,err=false){$('notice').hidden=false;$('notice').className='notice'+(err?' err':'');$('notice').textContent=s;clearTimeout(note.t);note.t=setTimeout(()=>$('notice').hidden=true,4200)}
+function closeModal(id){$(id).close()}async function logout(){try{await req('/auth/logout',{method:'POST'});location.href='/'}catch(e){note(e.message,true)}}
 function bar(n,v,label){return '<div class="barrow"><span>'+esc(n)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,Number(v)||0))+'%"></div></div><b>'+label+'</b></div>'}
-function table(rows,rank){if(!rows.length)return '<div class="empty">No students registered yet.</div>';return '<div style="overflow:auto"><table><thead><tr><th>'+ (rank?'RANK':'STUDENT')+'</th><th>NAME</th><th>ROLL</th><th>CLASS</th><th>AVERAGE</th><th>GRADE</th><th>RESULT</th><th>ACTIONS</th></tr></thead><tbody>'+rows.map((s,i)=>'<tr><td>'+(rank?i+1:'')+'</td><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.roll)+'</td><td>'+esc(s.class_name)+'</td><td>'+(s.completed_subjects?s.average+'%':'—')+'</td><td><span class="tag">'+s.grade+'</span></td><td><span class="tag '+(s.result==='PASS'?'pass':s.result==='FAIL'?'fail':'pending')+'">'+s.result+'</span></td><td class="table-actions">'+(rank?'': '<button onclick="marks('+s.id+')">Marks</button><button onclick="report('+s.id+')">Report</button><button onclick="editStudent('+s.id+')">Edit</button><button onclick="removeStudent('+s.id+')">Delete</button>')+'</td></tr>').join('')+'</tbody></table></div>'}
-function go(view){document.querySelectorAll('.views').forEach(x=>x.hidden=x.id!==view);document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));let t={overview:['Overview','YOUR ACADEMIC PULSE','Good morning, educator.','A clear view of your class, progress and performance.'],students:['Students','LEARNER DIRECTORY','Your students, in one place.','Manage records and follow individual progress.'],subjects:['Subjects','ASSESSMENT SETUP','Build your subject catalogue.','Set thresholds and organize assessment data.'],reports:['Reports & insights','DATA-LED DECISIONS','Understand the story behind the scores.','Explore class health and exchange your records.']}[view];$('crumb').textContent=t[0];$('eyebrow').textContent=t[1];$('title').textContent=t[2];$('subtitle').textContent=t[3];$('add-student').hidden=view==='subjects'||view==='reports'}
+function table(rows,rank=false){if(!rows.length)return '<div class="empty">No records yet. Add students, subjects and marks to get started.</div>';return '<div style="overflow:auto"><table><thead><tr><th>'+(rank?'RANK':'STUDENT')+'</th><th>NAME</th><th>ROLL</th><th>CLASS</th><th>AVERAGE</th><th>GRADE</th><th>RESULT</th><th>ACTIONS</th></tr></thead><tbody>'+rows.map((s,i)=>'<tr><td>'+(rank?i+1:'')+'</td><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.roll)+'</td><td>'+esc(s.class_name)+'</td><td>'+(s.completed_subjects?s.average+'%':'—')+'</td><td><span class="tag">'+esc(s.grade)+'</span></td><td><span class="tag '+(s.result==='PASS'?'pass':s.result==='FAIL'?'fail':'pending')+'">'+esc(s.result)+'</span></td><td class="table-actions">'+(rank?'': '<button onclick="marks('+s.id+')">Marks</button> <button onclick="report('+s.id+')">Report</button> <button onclick="editStudent('+s.id+')">Edit</button> <button onclick="removeStudent('+s.id+')">Delete</button>')+'</td></tr>').join('')+'</tbody></table></div>'}
+async function load(){[S.dash,S.students,S.subjects]=await Promise.all([req('/api/dashboard'),req('/api/students'),req('/api/subjects')]);S.reports=await Promise.all(S.students.map(s=>req('/api/students/'+s.id+'/report')));draw();$('sync').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function draw(){const d=S.dash;$('m-students').textContent=d.students;$('m-average').textContent=d.class_average+'%';$('m-pass').textContent=d.pass_rate+'%';$('m-subjects').textContent=d.subjects;
+$('subject-bars').innerHTML=d.subject_stats.length?d.subject_stats.map(x=>bar(x.name,x.average,x.entries?x.average+'%':'—')).join(''):'<div class="empty">Add subjects and marks to see insights.</div>';
+$('grade-bars').innerHTML=Object.entries(d.grades).map(([k,v])=>bar(k,d.assessed?v/d.assessed*100:0,v+' students')).join('');$('leaders').innerHTML=table(d.leaderboard,true);
+$('student-table').innerHTML=table(S.students);$('subject-grid').innerHTML=S.subjects.length?S.subjects.map(x=>'<article class="subject"><h3>'+esc(x.name)+'</h3><p>Maximum marks: <b>'+x.max_marks+'</b><br>Pass threshold: <b>'+x.pass_marks+'</b></p><div class="actions"><button onclick="editSubject('+x.id+')">Edit</button><button onclick="removeSubject('+x.id+')">Remove</button></div></article>').join(''):'<article class="panel empty">No subjects yet.</article>';
+const entries=S.reports.flatMap(s=>s.subjects.filter(x=>x.score!==null).map(x=>({student:s,subject:x})));$('gradebook-table').innerHTML=entries.length?'<div style="overflow:auto"><table><thead><tr><th>STUDENT</th><th>ROLL</th><th>SUBJECT</th><th>ASSESSMENT</th><th>SCORE</th><th>RESULT</th></tr></thead><tbody>'+entries.map(e=>'<tr><td><b>'+esc(e.student.name)+'</b></td><td>'+esc(e.student.roll)+'</td><td>'+esc(e.subject.name)+'</td><td>'+esc(e.subject.assessment)+'</td><td>'+e.subject.score+' / '+e.subject.max_marks+'</td><td><span class="tag '+(e.subject.status==='Pass'?'pass':'fail')+'">'+e.subject.status+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No marks have been recorded yet.</div>';
+const groups={};entries.forEach(e=>{const k=e.subject.assessment;(groups[k]??=[]).push(e)});const names=Object.keys(groups);$('assessment-metrics').innerHTML=[['Assessments',names.length],['Recorded marks',entries.length],['Students assessed',new Set(entries.map(e=>e.student.id)).size],['Subjects covered',new Set(entries.map(e=>e.subject.name)).size]].map((x,i)=>'<div class="metric"><span>'+x[0]+'</span><strong>'+x[1]+'</strong><small>'+['Distinct recorded assessment names','Saved score entries','With at least one score','With recorded marks'][i]+'</small></div>').join('');
+$('assessment-table').innerHTML=names.length?'<div style="overflow:auto"><table><thead><tr><th>ASSESSMENT</th><th>MARK ENTRIES</th><th>SUBJECTS</th><th>STUDENTS</th></tr></thead><tbody>'+names.map(k=>'<tr><td><b>'+esc(k)+'</b></td><td>'+groups[k].length+'</td><td>'+new Set(groups[k].map(e=>e.subject.name)).size+'</td><td>'+new Set(groups[k].map(e=>e.student.id)).size+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Assessments appear here after marks are saved with an assessment name. Scheduling is not yet configured in this version.</div>';
+$('insights').innerHTML=[['Registered students',d.students],['Subjects configured',d.subjects],['Students assessed',d.assessed],['Class average',d.class_average+'%'],['Pass rate',d.pass_rate+'%'],['Not yet assessed',d.students-d.assessed]].map(x=>'<div class="barrow"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');$('report-grades').innerHTML=Object.entries(d.grades).map(([k,v])=>bar(k,d.assessed?v/d.assessed*100:0,v+' students')).join('');
+$('grade-rules').innerHTML=[['A+','90–100'],['A','80–89'],['B','70–79'],['C','60–69'],['D','50–59'],['F','Below 50']].map(x=>'<div class="setting-row"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');}
+const meta={overview:['Overview','YOUR ACADEMIC PULSE','Good morning, educator.','A clear view of your class, progress and performance.'],students:['Students','LEARNER DIRECTORY','Your students, in one place.','Manage records and follow individual progress.'],subjects:['Subjects','CURRICULUM SETUP','Build your subject catalogue.','Configure maximum marks and pass thresholds.'],gradebook:['Gradebook','MARKS REGISTER','Every mark, clearly organized.','Review recorded marks across your academic workspace.'],assessments:['Assessments','ASSESSMENT RECORDS','Track recorded assessments.','Review assessment entries saved with student marks.'],reports:['Reports','DATA-LED DECISIONS','Understand the story behind the scores.','Explore class health and exchange your records.'],settings:['Settings','WORKSPACE CONFIGURATION','Your workspace, your rules.','Review grading rules, storage and security details.']};
+function go(v){S.view=v;document.querySelectorAll('.views').forEach(x=>x.hidden=x.id!==v);document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));const m=meta[v];$('crumb').textContent=m[0];$('eyebrow').textContent=m[1];$('title').textContent=m[2];$('subtitle').textContent=m[3];$('add-btn').hidden=!['overview','students'].includes(v);if(v==='overview')$('add-btn').onclick=()=>openStudent();if(v==='students')$('add-btn').onclick=()=>openStudent();}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 function openStudent(s=null){$('student-form').reset();$('student-id').value=s?.id||'';$('student-form-title').textContent=s?'Edit student':'Add student';$('student-name').value=s?.name||'';$('student-roll').value=s?.roll||'';$('student-class').value=s?.class_name||'II AIML';$('student-email').value=s?.email||'';$('student-modal').showModal()}
 function editStudent(id){openStudent(S.students.find(s=>s.id===id))}
-$('add-student').onclick=()=>openStudent();
 $('student-form').onsubmit=async e=>{e.preventDefault();try{let id=$('student-id').value,d={name:$('student-name').value,roll:$('student-roll').value,class_name:$('student-class').value,email:$('student-email').value};await req(id?'/api/students/'+id:'/api/students',send(id?'PUT':'POST',d));closeModal('student-modal');await load();note('Student saved.')}catch(x){note(x.message,true)}};
 function openSubject(s=null){$('subject-form').reset();$('subject-id').value=s?.id||'';$('subject-form-title').textContent=s?'Edit subject':'Add subject';$('subject-name').value=s?.name||'';$('subject-max').value=s?.max_marks??100;$('subject-pass').value=s?.pass_marks??35;$('subject-modal').showModal()}
 function editSubject(id){openSubject(S.subjects.find(s=>s.id===id))}
 $('subject-form').onsubmit=async e=>{e.preventDefault();try{let id=$('subject-id').value,d={name:$('subject-name').value,max_marks:$('subject-max').value,pass_marks:$('subject-pass').value};await req(id?'/api/subjects/'+id:'/api/subjects',send(id?'PUT':'POST',d));closeModal('subject-modal');await load();note('Subject saved.')}catch(x){note(x.message,true)}};
-async function removeStudent(id){let s=S.students.find(x=>x.id===id);if(confirm('Delete '+s.name+' and all associated marks?'))try{await req('/api/students/'+id,{method:'DELETE'});await load();note('Student deleted.')}catch(x){note(x.message,true)}}
-async function removeSubject(id){let s=S.subjects.find(x=>x.id===id);if(confirm('Remove '+s.name+' and its marks?'))try{await req('/api/subjects/'+id,{method:'DELETE'});await load();note('Subject removed.')}catch(x){note(x.message,true)}}
-function marks(id){S.active=S.students.find(s=>s.id===id);if(!S.subjects.length){note('Add a subject first.',true);return}$('marks-student').textContent=S.active.name+' · '+S.active.roll;$('assessment').value='Semester 1';$('mark-inputs').innerHTML=S.subjects.map(s=>{let old=S.active.subjects.find(x=>x.subject_id===s.id);return '<label>'+esc(s.name)+' · pass '+s.pass_marks+'/'+s.max_marks+'<input type="number" min="0" max="'+s.max_marks+'" step=".01" data-sub="'+s.id+'" value="'+(old?.score??'')+'" placeholder="Score"></label>'}).join('');$('marks-modal').showModal()}
-$('marks-form').onsubmit=async e=>{e.preventDefault();try{let marks=[...document.querySelectorAll('[data-sub]')].filter(x=>x.value!=='').map(x=>({subject_id:+x.dataset.sub,score:x.value}));if(!marks.length)throw Error('Enter at least one score.');await req('/api/students/'+S.active.id+'/marks',send('PUT',{assessment:$('assessment').value,marks}));closeModal('marks-modal');await load();note('Marks saved.')}catch(x){note(x.message,true)}};
-async function report(id){try{let r=await req('/api/students/'+id+'/report');$('report-body').innerHTML='<p class="muted">'+esc(r.name)+' · '+esc(r.roll)+' · '+esc(r.class_name)+'</p><h2>'+r.average+'% · '+r.grade+' · '+r.result+'</h2>'+table([{...r,name:'Subject summary',roll:'',class_name:'',grade:r.grade,result:r.result,average:r.average,completed_subjects:1}],false).replace(/<th>ACTIONS<\/th>/,'').replace(/<td class="table-actions"><\/td>/,'')+'<div class="bars">'+r.subjects.map(x=>bar(x.name,x.percentage||0,(x.score??'Pending')+' / '+x.max_marks+' · '+x.status)).join('')+'</div>';$('report-modal').showModal()}catch(x){note(x.message,true)}}
-$('search').oninput=async e=>{try{let q=e.target.value.toLowerCase(),rows=S.students.filter(s=>(s.name+' '+s.roll+' '+s.class_name).toLowerCase().includes(q));$('student-table').innerHTML=table(rows,false)}catch(x){note(x.message,true)}};
-async function exportCsv(){try{let r=await fetch('/api/export.csv');if(!r.ok)throw Error('Export failed');let u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='gradepilot-results.csv';a.click();URL.revokeObjectURL(u)}catch(x){note(x.message,true)}}
-async function importCsv(){let f=$('csv').files[0];if(!f){note('Choose a CSV file first.',true);return}let d=new FormData();d.append('file',f);try{let r=await req('/api/import.csv',{method:'POST',body:d});await load();note(r.imported_rows+' rows imported.')}catch(x){note(x.message,true)}}
-load().catch(e=>note(e.message,true));
-// Keep the academic workspace fresh across tabs and shared sessions without interrupting open forms.
-let refreshBusy=false;
-setInterval(async()=>{if(document.hidden||document.querySelector('dialog[open]')||refreshBusy)return;refreshBusy=true;try{await load()}catch(e){if($('sync-status'))$('sync-status').textContent='Connection needs attention'}finally{refreshBusy=false}},20000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))load().catch(e=>note(e.message,true))});
+async function removeStudent(id){const s=S.students.find(x=>x.id===id);if(confirm('Delete '+s.name+' and all associated marks?'))try{await req('/api/students/'+id,{method:'DELETE'});await load();note('Student deleted.')}catch(e){note(e.message,true)}}
+async function removeSubject(id){const s=S.subjects.find(x=>x.id===id);if(confirm('Remove '+s.name+' and its marks?'))try{await req('/api/subjects/'+id,{method:'DELETE'});await load();note('Subject removed.')}catch(e){note(e.message,true)}}
+function marks(id){S.active=S.students.find(s=>s.id===id);if(!S.subjects.length){note('Add a subject first.',true);return}$('marks-student').textContent=S.active.name+' · '+S.active.roll;$('assessment').value='Semester 1';$('mark-inputs').innerHTML=S.subjects.map(s=>{const old=S.active.subjects.find(x=>x.subject_id===s.id);return '<label>'+esc(s.name)+' · pass '+s.pass_marks+'/'+s.max_marks+'<input type="number" min="0" max="'+s.max_marks+'" step=".01" data-sub="'+s.id+'" value="'+(old?.score??'')+'" placeholder="Score"></label>'}).join('');$('marks-modal').showModal()}
+$('marks-form').onsubmit=async e=>{e.preventDefault();try{const marks=[...document.querySelectorAll('[data-sub]')].filter(x=>x.value!=='').map(x=>({subject_id:+x.dataset.sub,score:x.value}));if(!marks.length)throw Error('Enter at least one score.');await req('/api/students/'+S.active.id+'/marks',send('PUT',{assessment:$('assessment').value,marks}));closeModal('marks-modal');await load();note('Marks saved.')}catch(x){note(x.message,true)}};
+async function report(id){try{const r=await req('/api/students/'+id+'/report');$('report-body').innerHTML='<p class="muted">'+esc(r.name)+' · '+esc(r.roll)+' · '+esc(r.class_name)+'</p><h2>'+r.average+'% · '+r.grade+' · '+r.result+'</h2>'+r.subjects.map(x=>bar(x.name,x.percentage||0,(x.score??'Pending')+' / '+x.max_marks+' · '+x.status)).join('');$('report-modal').showModal()}catch(e){note(e.message,true)}}
+$('student-search').oninput=e=>{const q=e.target.value.toLowerCase();$('student-table').innerHTML=table(S.students.filter(s=>(s.name+' '+s.roll+' '+s.class_name).toLowerCase().includes(q)))};
+$('gradebook-search').oninput=e=>{const q=e.target.value.toLowerCase();const rows=S.reports.flatMap(s=>s.subjects.filter(x=>x.score!==null).map(x=>({s,x}))).filter(e=>(e.s.name+' '+e.s.roll+' '+e.x.name+' '+e.x.assessment).toLowerCase().includes(q));$('gradebook-table').innerHTML=rows.length?'<div style="overflow:auto"><table><thead><tr><th>STUDENT</th><th>ROLL</th><th>SUBJECT</th><th>ASSESSMENT</th><th>SCORE</th><th>RESULT</th></tr></thead><tbody>'+rows.map(e=>'<tr><td>'+esc(e.s.name)+'</td><td>'+esc(e.s.roll)+'</td><td>'+esc(e.x.name)+'</td><td>'+esc(e.x.assessment)+'</td><td>'+e.x.score+' / '+e.x.max_marks+'</td><td>'+e.x.status+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No matching mark entries.</div>'};
+async function exportCsv(){try{const r=await fetch('/api/export.csv');if(!r.ok)throw Error('Export failed');const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='gradepilot-results.csv';a.click();URL.revokeObjectURL(u)}catch(e){note(e.message,true)}}
+async function importCsv(){const f=$('csv').files[0];if(!f){note('Choose a CSV file first.',true);return}const d=new FormData();d.append('file',f);try{const r=await req('/api/import.csv',{method:'POST',body:d});await load();note(r.imported_rows+' rows imported.')}catch(e){note(e.message,true)}}
+load().catch(e=>note(e.message,true));let busy=false;setInterval(async()=>{if(document.hidden||document.querySelector('dialog[open]')||busy)return;busy=true;try{await load()}catch(e){$('sync').textContent='Connection issue'}finally{busy=false}},30000);
 </script></body></html>
