@@ -314,4 +314,48 @@ def init_extensions(app, db, text, num, body):
                 os.remove(path)
             raise
 
+    @app.before_request
+    def capture_legacy_audit_snapshot():
+        if not request.path.startswith("/api/") or request.method not in {"POST","PUT","PATCH","DELETE"}:
+            return None
+        if request.path.startswith(("/api/assessments", "/api/settings", "/api/teachers")):
+            return None
+        snapshot = {}
+        parts = request.path.strip("/").split("/")
+        if len(parts) >= 3 and parts[2].isdigit():
+            entity_id = int(parts[2])
+            if parts[1] == "students":
+                row = db().execute("SELECT * FROM students WHERE id=?", (entity_id,)).fetchone()
+                if row: snapshot["before"] = dict(row)
+                if len(parts) > 3 and parts[3] == "marks":
+                    assessment = (request.get_json(silent=True) or {}).get("assessment", "Final")
+                    marks = db().execute("SELECT subject_id,score FROM marks WHERE student_id=? AND assessment=?", (entity_id,assessment)).fetchall()
+                    snapshot["marks_before"] = [dict(r) for r in marks]
+            elif parts[1] == "subjects":
+                row = db().execute("SELECT * FROM subjects WHERE id=?", (entity_id,)).fetchone()
+                if row: snapshot["before"] = dict(row)
+        g.gradepilot_audit_snapshot = snapshot
+        return None
+
+    @app.after_request
+    def audit_legacy_mutations(response):
+        if (request.path.startswith("/api/") and request.method in {"POST","PUT","PATCH","DELETE"}
+                and response.status_code < 400
+                and not request.path.startswith(("/api/assessments", "/api/settings", "/api/teachers"))):
+            path = request.path.strip("/").split("/")
+            entity = path[1] if len(path) > 1 else "api"
+            entity_id = path[2] if len(path) > 2 and path[2].isdigit() else ""
+            payload = request.get_json(silent=True)
+            safe_payload = payload if isinstance(payload, dict) else {}
+            details = {"request": safe_payload, "snapshot": getattr(g, "gradepilot_audit_snapshot", {})}
+            if request.path == "/api/import.csv" and response.is_json:
+                details = {"result": response.get_json(silent=True)}
+            db().execute(
+                "INSERT INTO audit_log(actor_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,?,?,?)",
+                (session.get("user_id"), request.method.lower(), entity, entity_id,
+                 json.dumps(details, ensure_ascii=False, sort_keys=True), now()),
+            )
+            db().commit()
+        return response
+
     app.register_blueprint(bp)
