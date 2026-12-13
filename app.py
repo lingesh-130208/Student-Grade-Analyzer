@@ -28,7 +28,7 @@ def create_app(test_config=None):
             if not token or not secrets.compare_digest(token,session.get("csrf_token","")): return jsonify(error="CSRF validation failed."),400
         if session.get("role") == "teacher":
             path=request.path
-            forbidden = path in {"/api/dashboard","/api/export.csv","/api/import.csv","/api/settings","/api/audit","/api/backup","/api/teachers"}
+            forbidden = path in {"/api/export.csv","/api/import.csv","/api/settings","/api/audit","/api/backup","/api/teachers"}
             forbidden = forbidden or (path.startswith("/api/subjects") and request.method != "GET")
             if forbidden: return jsonify(error="Administrator permission required."),403
             classes=[r["class_name"] for r in db().execute("SELECT class_name FROM teacher_classes WHERE user_id=?",(session["user_id"],)).fetchall()]
@@ -99,13 +99,19 @@ def create_app(test_config=None):
         failed=[x["name"] for x in scores if x["score"]<x["pass_marks"]]
         return {**dict(student),"subjects":items,"total":round(sum(x["score"] for x in scores),2),"average":avg,"grade":grade(avg) if scores else "—","result":"FAIL" if failed else ("PASS" if scores else "PENDING"),"failed_subjects":failed,"completed_subjects":len(scores)}
     def summary():
-        students=[report(r["id"]) for r in db().execute("SELECT id FROM students").fetchall()]
+        if session.get("role") == "teacher":
+            students=[report(r["id"]) for r in db().execute("SELECT id FROM students WHERE class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?)",(session["user_id"],)).fetchall()]
+        else:
+            students=[report(r["id"]) for r in db().execute("SELECT id FROM students").fetchall()]
         done=[s for s in students if s["completed_subjects"]]
         subjects=db().execute("SELECT * FROM subjects ORDER BY name").fetchall()
         passed=sum(s["result"]=="PASS" for s in done)
         stats=[]
         for sub in subjects:
-            values=db().execute("SELECT score FROM marks WHERE subject_id=?",(sub["id"],)).fetchall()
+            if session.get("role") == "teacher":
+                values=db().execute("SELECT m.score FROM marks m JOIN students st ON st.id=m.student_id WHERE m.subject_id=? AND st.class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?)",(sub["id"],session["user_id"])).fetchall()
+            else:
+                values=db().execute("SELECT score FROM marks WHERE subject_id=?",(sub["id"],)).fetchall()
             vals=[float(v["score"])/sub["max_marks"]*100 for v in values]
             stats.append({"name":sub["name"],"average":round(sum(vals)/len(vals),1) if vals else 0,"entries":len(vals)})
         return {"students":len(students),"subjects":len(subjects),"assessed":len(done),"class_average":round(sum(s["average"] for s in done)/len(done),1) if done else 0,"pass_rate":round(passed/len(done)*100,1) if done else 0,"grades":{k:sum(s["grade"]==k for s in done) for k in ["A+","A","B","C","D","F"]},"leaderboard":sorted(done,key=lambda s:(-s["average"],s["name"].lower()))[:5],"subject_stats":stats}
@@ -117,7 +123,7 @@ def create_app(test_config=None):
         return redirect(url_for("home"))
     @app.get("/")
     def home():
-        if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""))
+        if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""), role=session.get("role","admin"))
         count=db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         setup_token_required=bool(os.environ.get("GRADEPILOT_SETUP_TOKEN"))
         page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label>__TOKENFIELD__<button>__BUTTON__</button></form><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value,setup_token:document.getElementById("t")?.value||""})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
