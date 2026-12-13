@@ -50,7 +50,8 @@ def test_admin_can_create_teacher_and_teacher_is_limited_to_assigned_classes(tmp
     assert teacher.put("/api/students/2", json={
         "roll": "B1", "name": "Changed", "class_name": "III CSE",
     }, headers={"X-CSRF-Token": teacher_csrf}).status_code == 403
-    assert teacher.get("/api/dashboard").status_code == 403
+    assert teacher.get("/api/dashboard").status_code == 200
+    assert teacher.get("/api/dashboard").json["students"] == 1
     assert teacher.post("/api/teachers", json={}, headers={
         "X-CSRF-Token": teacher_csrf,
     }).status_code == 403
