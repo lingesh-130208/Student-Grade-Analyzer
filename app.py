@@ -1,4 +1,5 @@
 import csv, io, os, sqlite3, secrets
+from datetime import datetime, timedelta, timezone
 from flask import Flask, g, jsonify, request, render_template, Response, session, redirect, url_for, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
 from gradepilot_extensions import init_extensions
@@ -6,7 +7,7 @@ from gradepilot_extensions import init_extensions
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY") or secrets.token_hex(32))
-    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1")
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1", PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
     if test_config: app.config.update(test_config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     def db():
@@ -64,6 +65,12 @@ def create_app(test_config=None):
         CREATE TABLE IF NOT EXISTS subjects(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, max_marks REAL NOT NULL CHECK(max_marks>0 AND max_marks<=1000), pass_marks REAL NOT NULL CHECK(pass_marks>=0 AND pass_marks<=max_marks));
         CREATE TABLE IF NOT EXISTS marks(id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE, assessment TEXT NOT NULL, score REAL NOT NULL CHECK(score>=0), UNIQUE(student_id,subject_id,assessment));
         CREATE INDEX IF NOT EXISTS marks_student_idx ON marks(student_id);
+        CREATE TABLE IF NOT EXISTS auth_login_attempts(
+            username TEXT PRIMARY KEY COLLATE NOCASE,
+            failures INTEGER NOT NULL DEFAULT 0,
+            window_started TEXT NOT NULL,
+            locked_until TEXT NOT NULL DEFAULT ''
+        );
         """)
         db().commit()
     def text(value, field, limit=120, required=True):
@@ -146,8 +153,19 @@ def create_app(test_config=None):
         return jsonify(ok=True)
     @app.post("/auth/login")
     def auth_login():
-        d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
-        if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")): return jsonify(error="Invalid username or password."),401
+        d=body(); username=text(d.get("username"),"Username",40)
+        stamp=datetime.now(timezone.utc)
+        attempt=db().execute("SELECT * FROM auth_login_attempts WHERE username=?",(username,)).fetchone()
+        if attempt and attempt["locked_until"] and attempt["locked_until"] > stamp.isoformat():
+            return jsonify(error="Too many sign-in attempts. Try again in 15 minutes."),429
+        user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
+        if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")):
+            failures=(attempt["failures"]+1) if attempt and (stamp-datetime.fromisoformat(attempt["window_started"])).total_seconds()<900 else 1
+            locked=(stamp+timedelta(minutes=15)).isoformat() if failures>=5 else ""
+            db().execute("INSERT INTO auth_login_attempts(username,failures,window_started,locked_until) VALUES(?,?,?,?) ON CONFLICT(username) DO UPDATE SET failures=excluded.failures,window_started=excluded.window_started,locked_until=excluded.locked_until",(username,failures,stamp.isoformat(),locked))
+            db().commit()
+            return jsonify(error="Invalid username or password."),401
+        db().execute("DELETE FROM auth_login_attempts WHERE username=?",(username,)); db().commit()
         session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["role"]=user["role"] if "role" in user.keys() else "admin"; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True,role=session["role"])
     @app.post("/auth/logout")
     def auth_logout(): session.clear(); return jsonify(ok=True)
