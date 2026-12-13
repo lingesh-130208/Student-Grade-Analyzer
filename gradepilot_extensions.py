@@ -67,6 +67,16 @@ def init_extensions(app, db, text, num, body):
     def now():
         return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
+    def schedule_datetime(value, field, required=True):
+        value = text(value, field, 40, required)
+        if not value:
+            return ""
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError(field + " must be a valid ISO date/time.")
+        return value
+
     def audit(action, entity_type, entity_id="", details=None):
         db().execute(
             "INSERT INTO audit_log(actor_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,?,?,?)",
@@ -182,8 +192,8 @@ def init_extensions(app, db, text, num, body):
         class_name = text(d.get("class_name", "General"), "Class", 60)
         if session.get("role") == "teacher" and class_name not in assigned_classes():
             return jsonify(error="You are not assigned to this class."), 403
-        due_at = text(d.get("due_at"), "Due date", 40)
-        reminder_at = text(d.get("reminder_at", ""), "Reminder date", 40, False)
+        due_at = schedule_datetime(d.get("due_at"), "Due date")
+        reminder_at = schedule_datetime(d.get("reminder_at", ""), "Reminder date", False)
         status = text(d.get("status", "scheduled"), "Status", 20)
         if status not in {"scheduled", "in_progress", "completed", "cancelled"}:
             raise ValueError("Invalid assessment status.")
@@ -214,8 +224,8 @@ def init_extensions(app, db, text, num, body):
         class_name = text(d.get("class_name", old["class_name"]), "Class", 60)
         if session.get("role") == "teacher" and class_name not in assigned_classes():
             return jsonify(error="You are not assigned to the target class."), 403
-        due_at = text(d.get("due_at", old["due_at"]), "Due date", 40)
-        reminder_at = text(d.get("reminder_at", old["reminder_at"]), "Reminder date", 40, False)
+        due_at = schedule_datetime(d.get("due_at", old["due_at"]), "Due date")
+        reminder_at = schedule_datetime(d.get("reminder_at", old["reminder_at"]), "Reminder date", False)
         status = text(d.get("status", old["status"]), "Status", 20)
         if status not in {"scheduled", "in_progress", "completed", "cancelled"}:
             raise ValueError("Invalid assessment status.")
