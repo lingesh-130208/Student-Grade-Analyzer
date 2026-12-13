@@ -55,6 +55,12 @@ def init_extensions(app, db, text, num, body):
             class_name TEXT NOT NULL,
             PRIMARY KEY(user_id, class_name)
         );
+        CREATE TABLE IF NOT EXISTS assessment_reminder_dismissals (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+            dismissed_at TEXT NOT NULL,
+            PRIMARY KEY(user_id, assessment_id)
+        );
         """)
         conn.commit()
 
@@ -239,6 +245,33 @@ def init_extensions(app, db, text, num, body):
         audit("delete", "assessment", assessment_id, {"before": dict(old)})
         return jsonify(deleted=True)
 
+    @bp.get("/api/reminders")
+    def list_reminders():
+        rows = db().execute(
+            "SELECT a.id,a.title,a.class_name,a.due_at,a.reminder_at FROM assessments a "
+            "WHERE a.status IN (?,?) AND a.reminder_at<>? AND a.reminder_at<=? AND a.due_at>=? "
+            "AND NOT EXISTS (SELECT 1 FROM assessment_reminder_dismissals d WHERE d.user_id=? AND d.assessment_id=a.id) ORDER BY a.due_at",
+            ("scheduled","in_progress","",now(),now(),session.get("user_id"))
+        ).fetchall()
+        if session.get("role") == "teacher":
+            allowed = set(assigned_classes())
+            rows = [r for r in rows if r["class_name"] in allowed]
+        return jsonify([dict(r) for r in rows])
+
+    @bp.post("/api/reminders/<int:assessment_id>/dismiss")
+    def dismiss_reminder(assessment_id):
+        row = db().execute("SELECT class_name FROM assessments WHERE id=?", (assessment_id,)).fetchone()
+        if not row: return jsonify(error="Assessment not found."), 404
+        if session.get("role") == "teacher" and row["class_name"] not in assigned_classes():
+            return jsonify(error="You are not assigned to this class."), 403
+        db().execute(
+            "INSERT INTO assessment_reminder_dismissals(user_id,assessment_id,dismissed_at) VALUES(?,?,?) "
+            "ON CONFLICT(user_id,assessment_id) DO UPDATE SET dismissed_at=excluded.dismissed_at",
+            (session.get("user_id"), assessment_id, now())
+        )
+        db().commit()
+        audit("dismiss", "assessment_reminder", assessment_id, {"class_name": row["class_name"]})
+        return jsonify(dismissed=True)
     @bp.get("/api/settings")
     def get_settings():
         rows = db().execute("SELECT setting_key,setting_value,updated_at FROM workspace_settings ORDER BY setting_key").fetchall()
