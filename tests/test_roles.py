@@ -74,3 +74,50 @@ def test_admin_can_create_teacher_and_teacher_is_limited_to_assigned_classes(tmp
     }, headers={"X-CSRF-Token": admin_csrf})
     assert changed.status_code == 200
     assert changed.json["classes"] == ["II AIML", "III CSE"]
+
+
+def test_teacher_cannot_read_report_write_marks_or_delete_outside_assigned_class(tmp_path):
+    app = create_app({
+        "TESTING": True,
+        "DATABASE": str(tmp_path / "role-boundaries.sqlite3"),
+        "SECRET_KEY": "test-secret",
+    })
+    admin = app.test_client()
+    assert admin.post("/auth/setup", json={
+        "username": "admin", "password": "a-long-test-password",
+    }).status_code == 200
+    admin_csrf = csrf(admin)
+
+    assert admin.post("/api/teachers", json={
+        "username": "teacher2",
+        "password": "a-different-long-password",
+        "classes": ["II AIML"],
+    }, headers={"X-CSRF-Token": admin_csrf}).status_code == 201
+    assert admin.post("/api/students", json={
+        "roll": "A1", "name": "Assigned", "class_name": "II AIML",
+    }, headers={"X-CSRF-Token": admin_csrf}).status_code == 201
+    assert admin.post("/api/students", json={
+        "roll": "B1", "name": "Restricted", "class_name": "III CSE",
+    }, headers={"X-CSRF-Token": admin_csrf}).status_code == 201
+    subject = admin.post("/api/subjects", json={
+        "name": "Mathematics", "max_marks": 100, "pass_marks": 35,
+    }, headers={"X-CSRF-Token": admin_csrf})
+    assert subject.status_code == 201
+
+    teacher = app.test_client()
+    assert teacher.post("/auth/login", json={
+        "username": "teacher2", "password": "a-different-long-password",
+    }).status_code == 200
+    teacher_csrf = csrf(teacher)
+
+    assert teacher.get("/api/students/2/report").status_code == 403
+    assert teacher.put("/api/students/2/marks", json={
+        "assessment": "Internal 1",
+        "marks": [{"subject_id": subject.json["id"], "score": 88}],
+    }, headers={"X-CSRF-Token": teacher_csrf}).status_code == 403
+    assert teacher.delete("/api/students/2", headers={
+        "X-CSRF-Token": teacher_csrf,
+    }).status_code == 403
+
+    remaining = admin.get("/api/students")
+    assert [student["roll"] for student in remaining.json] == ["A1", "B1"]
