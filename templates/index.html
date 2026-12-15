@@ -35,6 +35,33 @@ th{background:#f8fafc;color:#667085;border-bottom:1px solid #e7ebf2;font-weight:
 .muted{color:#667085}.setting-row{border-bottom:1px solid #eef1f5}.setting-row strong{color:#344054}.setting-row span{color:#667085}.toggle{background:#285fc7;border-color:#285fc7}
 @media(max-width:760px){.side{background:#fff}.main{padding-left:18px;padding-right:18px}}
 @media(max-width:620px){.side{background:#fff;border-top:1px solid #e7ebf2}.nav button{color:#667085}.nav button.active{background:#edf3ff;box-shadow:inset 0 2px #356bd6;color:#2457bd}}
+
+/* Reference-inspired GradePilot dashboard */
+:root{color-scheme:dark;--bg:#0b0e16;--bg2:#111522;--side:#111520;--panel:#171c29;--panel2:#1c2232;--line:#30394b;--green:#8b7cf6;--mint:#a99cff;--purple:#8b7cf6;--gold:#e7b866;--red:#e77c83;--text:#f3f5fb;--muted:#a2aabd;--shadow:0 12px 30px rgba(0,0,0,.16)}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 82% 0%,rgba(89,72,157,.13),transparent 34%),radial-gradient(ellipse at 12% 30%,rgba(42,83,133,.10),transparent 32%),#0b0e16;color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.side{position:sticky;inset:0 0 auto;width:100%;height:64px;padding:0 max(22px,calc((100vw - 1320px)/2));background:rgba(15,19,29,.96);border:0;border-bottom:1px solid #252d3b;display:flex;flex-direction:row;align-items:center;gap:26px;backdrop-filter:blur(16px)}
+.brand{font-size:20px;white-space:nowrap;padding:0;color:#f4f5fb;letter-spacing:-.5px}.brand i{width:31px;height:31px;margin-right:8px;border-radius:9px;background:linear-gradient(140deg,#8c7cf6,#4c73d7);color:white;box-shadow:none}.brand small,.cap,.foot{display:none}
+.nav{display:flex;align-items:center;gap:5px;min-width:0}.nav button{padding:9px 12px;border-radius:8px;color:#aab2c2;font-size:12px;white-space:nowrap}.nav button:hover{background:#202638;color:#fff}.nav button.active{background:#29243f;border:1px solid #554a82;color:#c8bfff;box-shadow:none}
+.main{max-width:1360px;margin:0 auto;padding:0 34px 48px}
+.top{height:52px;position:relative;top:auto;background:transparent;border-bottom:1px solid #202736;color:#8791a4;backdrop-filter:none}.top b{color:#dce1eb}.top-actions{gap:14px}.live{color:#8ed8c1}.btn{background:#1b2230;border:1px solid #394356;color:#e5e9f2;border-radius:8px;padding:9px 13px;font-size:11px}.btn:hover{background:#252e40;border-color:#596782;transform:translateY(-1px)}.primary{background:linear-gradient(110deg,#7465df,#8a5bd2);border-color:#9381f3;color:white;box-shadow:0 5px 18px #725edb33}.primary:hover{background:linear-gradient(110deg,#8475ed,#996ce0);color:white}
+.head{padding:27px 0 19px;align-items:center}.eyebrow{display:inline-flex;align-items:center;color:#c2b8ff;background:#292440;border:1px solid #514779;border-radius:7px;padding:5px 9px;font-size:9px;letter-spacing:1px}.head h1{font-size:29px;letter-spacing:-.7px;margin:9px 0 4px;color:#f5f6fb}.head p{color:#aab2c2}.head-actions{gap:9px}
+.notice{border:1px solid #345c4d;background:#142c27;color:#a9e8d0;border-radius:9px}.notice.err{border-color:#704044;background:#321d25;color:#ffb9bc}
+.metric,.panel,.subject{background:linear-gradient(145deg,#1a2030,#151a26);border:1px solid #30394b;border-radius:12px;box-shadow:var(--shadow);backdrop-filter:none}
+.metric{min-height:112px;padding:17px 18px;position:relative;overflow:hidden}.metric:after{content:"";display:block;position:absolute;right:-22px;top:-32px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,rgba(139,124,246,.13),transparent 70%)}.metric span{color:#aab2c2;font-size:11px}.metric strong{font-size:28px;color:#f5f6fb;margin:10px 0 3px}.metric small{color:#aaa0ee;font-size:10px}
+.cols{gap:15px;margin:15px 0}.panel h2{font-size:14px;color:#f1f3f9}.panel p{color:#9ca6b8}.panel-head{margin-bottom:14px}
+.track{background:#0d121d;height:7px}.fill{background:linear-gradient(90deg,#647ee8,#a18af6);box-shadow:none}
+.barrow{color:#aab2c2}.barrow b{color:#e8ebf3}
+th{background:#202637;color:#aab4c8;border-bottom:1px solid #343d50}td{color:#cbd2df;border-bottom:1px solid #ffffff0b}td b{color:#f3f5fb}tbody tr:hover{background:#ffffff08}
+.tag{background:#29243f;color:#c7bbff}.pass{background:#173b35;color:#91e0c5}.fail{background:#45252d;color:#ffadb3}.pending{background:#423622;color:#f0cc85}
+.toolbar h2{color:#f3f5fb}.toolbar p{color:#9ca6b8}.search,.field{background:#111725;border:1px solid #394356;color:#edf0f7;border-radius:8px}.search::placeholder{color:#778197}
+.subject{background:linear-gradient(145deg,#1a2030,#151a26)}.subject h3{color:#f0f2f8}.subject p{color:#a5aec0}.actions button,.table-actions button{background:#202738;border:1px solid #3b4559;color:#d7dcea;border-radius:6px}.actions button:hover,.table-actions button:hover{background:#2b3448;border-color:#697894}
+.empty{color:#8f99ad}.modal{background:#171d2a;color:#f3f5fb;border:1px solid #394356;border-radius:12px;box-shadow:0 24px 70px #0009}.modal::backdrop{background:#05070ccc;backdrop-filter:blur(3px)}.modal label{color:#b0b9c9}.modal input{background:#0f1521;color:#f3f5fb;border:1px solid #394356}
+.muted{color:#98a3b7}.setting-row{border-bottom:1px solid #ffffff12}.setting-row strong{color:#e6eaf2}.setting-row span{color:#9ca6b8}
+footer.muted{border-top:1px solid #252d3b;margin-top:28px}
+@media(max-width:900px){.side{padding:0 16px;gap:14px}.nav{overflow-x:auto}.nav button{padding:9px 8px}.main{padding-left:22px;padding-right:22px}}
+@media(max-width:620px){.side{height:auto;min-height:58px;padding:7px 8px;gap:5px;flex-wrap:wrap;justify-content:center}.brand{display:none}.nav{width:100%;justify-content:space-around;overflow-x:auto}.nav button{flex:1;padding:9px 3px;font-size:9px}.main{padding:0 13px 28px}.top{height:48px}.head{display:block;padding:20px 0 16px}.head h1{font-size:23px}.head-actions{margin-top:12px}.head-actions .btn{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px;min-height:96px}.metric strong{font-size:23px}.cols,.grid{grid-template-columns:1fr;gap:10px}.toolbar{align-items:stretch;flex-direction:column}.toolbar>div:last-child{display:flex}.search{width:100%;min-width:0;flex:1}.row{grid-template-columns:1fr}.panel{padding:14px}.top-actions{gap:7px}.top .btn{padding:7px 9px}.live{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body data-role="{{ role }}">
 <aside class="side"><div class="brand"><i>✦</i>GradePilot<small>ACADEMIC WORKSPACE</small></div><div class="cap">WORKSPACE</div><nav class="nav">
