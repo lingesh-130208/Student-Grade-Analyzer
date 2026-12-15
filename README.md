@@ -116,3 +116,12 @@ Procfile                  Gunicorn start command
 
 ## Author
 Lingesh S · B.E. CSE (Artificial Intelligence & Machine Learning)
+
+
+## Student portal and account approvals (development branch)
+
+Students can register at `/register` using the exact name, roll number and email already stored in the teacher-managed student directory. Registration is pending until the administrator approves it at `/teacher/registrations`. The student login uses the registered username (or roll number if no username was supplied) and password. Pending and rejected registrations cannot sign in.
+
+Student accounts are linked to one existing student record; students cannot create or edit roster records. The student portal at `/student` exposes only that linked student's subject marks, assessment scores, average, grade and result. Server-side role checks prevent student sessions from accessing teacher APIs or other students' records. The teacher must add a student's email to the roster before registration so that registration can be matched against the stored identity.
+
+This is a development feature and must pass CI, privacy/security review and the documented backup/restore release checks before production deployment.
