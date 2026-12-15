@@ -57,7 +57,9 @@ def init_student_portal(app, db, body, text):
         ).fetchone()
         if not student or student["name"].strip().casefold() != name.casefold():
             return jsonify(error="We could not match that name and roll number. Contact your teacher to verify your student record."), 400
-        if student["email"] and student["email"].strip().casefold() != email:
+        if not student["email"]:
+            return jsonify(error="Your teacher must add your email to the student record before you can register."), 400
+        if student["email"].strip().casefold() != email:
             return jsonify(error="The email does not match the email on your student record. Contact your teacher."), 400
         try:
             db().execute(
