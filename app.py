@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Flask, g, jsonify, request, render_template, Response, session, redirect, url_for, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
 from gradepilot_extensions import init_extensions
+from student_portal import init_student_portal
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -130,10 +131,11 @@ def create_app(test_config=None):
         return redirect(url_for("home"))
     @app.get("/")
     def home():
+        if session.get("role") == "student": return redirect(url_for("student_portal.student_home"))
         if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""), role=session.get("role","admin"))
         count=db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         setup_token_required=bool(os.environ.get("GRADEPILOT_SETUP_TOKEN"))
-        page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label>__TOKENFIELD__<button>__BUTTON__</button></form><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value,setup_token:document.getElementById("t")?.value||""})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
+        page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label>__TOKENFIELD__<button>__BUTTON__</button></form><p><a href="/register">Student? Create an account</a></p><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value,setup_token:document.getElementById("t")?.value||""})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
         page=page.replace("__INTRO__", "Create your administrator account to secure this workspace." if count==0 else "Sign in to your academic workspace.").replace("__AUTO__", "new-password" if count==0 else "current-password").replace("__MIN__", "minlength=12" if count==0 else "").replace("__BUTTON__", "Create secure account" if count==0 else "Sign in").replace("__TOKENFIELD__", '<label>One-time setup token<input id="t" type="password" required autocomplete="off"></label>' if count==0 and setup_token_required else "").replace("__SETUP__", "true" if count==0 else "false")
         return render_template_string(page)
     @app.get("/auth/status")
@@ -158,6 +160,14 @@ def create_app(test_config=None):
         attempt=db().execute("SELECT * FROM auth_login_attempts WHERE username=?",(username,)).fetchone()
         if attempt and attempt["locked_until"] and attempt["locked_until"] > stamp.isoformat():
             return jsonify(error="Too many sign-in attempts. Try again in 15 minutes."),429
+        student_account=db().execute("SELECT * FROM student_accounts WHERE username=? COLLATE NOCASE",(username,)).fetchone()
+        if student_account:
+            if not check_password_hash(student_account["password_hash"],str(d.get("password") or "")):
+                return jsonify(error="Invalid username or password."),401
+            if student_account["status"] != "approved":
+                return jsonify(error="Your account is awaiting teacher approval."),403
+            session.clear(); session.permanent=True; session["user_id"]=student_account["id"]; session["student_account_id"]=student_account["id"]; session["username"]=student_account["username"]; session["role"]="student"; session["csrf_token"]=secrets.token_urlsafe(32)
+            return jsonify(ok=True,role="student")
         user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
         if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")):
             failures=(attempt["failures"]+1) if attempt and (stamp-datetime.fromisoformat(attempt["window_started"])).total_seconds()<900 else 1
@@ -275,6 +285,7 @@ def create_app(test_config=None):
         except Exception: db().rollback(); raise
         return jsonify(imported_rows=count)
     init_extensions(app, db, text, num, body)
+    init_student_portal(app, db, body, text)
     return app
 
 app=create_app()
