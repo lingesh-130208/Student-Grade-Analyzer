@@ -21,7 +21,7 @@ def create_app(test_config=None):
     @app.before_request
     def require_auth_and_csrf():
         if app.config.get("AUTH_DISABLED"): return None
-        if request.endpoint in {"health", "auth_status", "auth_setup", "auth_login", "static", "home"}: return None
+        if request.endpoint in {"health", "auth_status", "auth_setup", "auth_login", "static", "home", "student_portal.registration_form", "student_portal.register_student"} or request.path == "/register": return None
         if not session.get("user_id"):
             if request.path.startswith("/api/"): return jsonify(error="Authentication required."),401
             return redirect(url_for("home"))
