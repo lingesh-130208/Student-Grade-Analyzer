@@ -1,11 +1,14 @@
 import csv, io, os, sqlite3, secrets
+from datetime import datetime, timedelta, timezone
 from flask import Flask, g, jsonify, request, render_template, Response, session, redirect, url_for, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
+from gradepilot_extensions import init_extensions
+from student_portal import init_student_portal
 
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.update(DATABASE=os.environ.get("GRADEPILOT_DB", "instance/gradepilot.sqlite3"), MAX_CONTENT_LENGTH=2*1024*1024, SECRET_KEY=os.environ.get("GRADEPILOT_SECRET_KEY") or secrets.token_hex(32))
-    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1")
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE","0")=="1", PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
     if test_config: app.config.update(test_config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     def db():
@@ -18,13 +21,31 @@ def create_app(test_config=None):
     @app.before_request
     def require_auth_and_csrf():
         if app.config.get("AUTH_DISABLED"): return None
-        if request.endpoint in {"health", "auth_status", "auth_setup", "auth_login", "static", "home"}: return None
+        if request.endpoint in {"health", "auth_status", "auth_setup", "auth_login", "static", "home", "student_portal.registration_form", "student_portal.register_student"} or request.path == "/register": return None
         if not session.get("user_id"):
             if request.path.startswith("/api/"): return jsonify(error="Authentication required."),401
             return redirect(url_for("home"))
         if request.method in {"POST","PUT","PATCH","DELETE"}:
             token=request.headers.get("X-CSRF-Token","")
             if not token or not secrets.compare_digest(token,session.get("csrf_token","")): return jsonify(error="CSRF validation failed."),400
+        if session.get("role") == "teacher":
+            path=request.path
+            forbidden = path in {"/api/export.csv","/api/import.csv","/api/settings","/api/audit","/api/backup","/api/teachers"}
+            forbidden = forbidden or (path.startswith("/api/subjects") and request.method != "GET")
+            if forbidden: return jsonify(error="Administrator permission required."),403
+            classes=[r["class_name"] for r in db().execute("SELECT class_name FROM teacher_classes WHERE user_id=?",(session["user_id"],)).fetchall()]
+            if path == "/api/students" and request.method == "POST":
+                if (request.get_json(silent=True) or {}).get("class_name","General") not in classes:
+                    return jsonify(error="You are not assigned to this class."),403
+            if path.startswith("/api/students/"):
+                parts=path.strip("/").split("/")
+                if len(parts)>=3 and parts[2].isdigit():
+                    row=db().execute("SELECT class_name FROM students WHERE id=?",(int(parts[2]),)).fetchone()
+                    if not row or row["class_name"] not in classes:
+                        return jsonify(error="Student is outside your assigned classes."),403
+                    if request.method == "PUT" and len(parts)==3:
+                        new_class=(request.get_json(silent=True) or {}).get("class_name",row["class_name"])
+                        if new_class not in classes: return jsonify(error="You are not assigned to this class."),403
         return None
     @app.after_request
     def security_headers(response):
@@ -45,6 +66,12 @@ def create_app(test_config=None):
         CREATE TABLE IF NOT EXISTS subjects(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, max_marks REAL NOT NULL CHECK(max_marks>0 AND max_marks<=1000), pass_marks REAL NOT NULL CHECK(pass_marks>=0 AND pass_marks<=max_marks));
         CREATE TABLE IF NOT EXISTS marks(id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE, assessment TEXT NOT NULL, score REAL NOT NULL CHECK(score>=0), UNIQUE(student_id,subject_id,assessment));
         CREATE INDEX IF NOT EXISTS marks_student_idx ON marks(student_id);
+        CREATE TABLE IF NOT EXISTS auth_login_attempts(
+            username TEXT PRIMARY KEY COLLATE NOCASE,
+            failures INTEGER NOT NULL DEFAULT 0,
+            window_started TEXT NOT NULL,
+            locked_until TEXT NOT NULL DEFAULT ''
+        );
         """)
         db().commit()
     def text(value, field, limit=120, required=True):
@@ -80,13 +107,19 @@ def create_app(test_config=None):
         failed=[x["name"] for x in scores if x["score"]<x["pass_marks"]]
         return {**dict(student),"subjects":items,"total":round(sum(x["score"] for x in scores),2),"average":avg,"grade":grade(avg) if scores else "—","result":"FAIL" if failed else ("PASS" if scores else "PENDING"),"failed_subjects":failed,"completed_subjects":len(scores)}
     def summary():
-        students=[report(r["id"]) for r in db().execute("SELECT id FROM students").fetchall()]
+        if session.get("role") == "teacher":
+            students=[report(r["id"]) for r in db().execute("SELECT id FROM students WHERE class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?)",(session["user_id"],)).fetchall()]
+        else:
+            students=[report(r["id"]) for r in db().execute("SELECT id FROM students").fetchall()]
         done=[s for s in students if s["completed_subjects"]]
         subjects=db().execute("SELECT * FROM subjects ORDER BY name").fetchall()
         passed=sum(s["result"]=="PASS" for s in done)
         stats=[]
         for sub in subjects:
-            values=db().execute("SELECT score FROM marks WHERE subject_id=?",(sub["id"],)).fetchall()
+            if session.get("role") == "teacher":
+                values=db().execute("SELECT m.score FROM marks m JOIN students st ON st.id=m.student_id WHERE m.subject_id=? AND st.class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?)",(sub["id"],session["user_id"])).fetchall()
+            else:
+                values=db().execute("SELECT score FROM marks WHERE subject_id=?",(sub["id"],)).fetchall()
             vals=[float(v["score"])/sub["max_marks"]*100 for v in values]
             stats.append({"name":sub["name"],"average":round(sum(vals)/len(vals),1) if vals else 0,"entries":len(vals)})
         return {"students":len(students),"subjects":len(subjects),"assessed":len(done),"class_average":round(sum(s["average"] for s in done)/len(done),1) if done else 0,"pass_rate":round(passed/len(done)*100,1) if done else 0,"grades":{k:sum(s["grade"]==k for s in done) for k in ["A+","A","B","C","D","F"]},"leaderboard":sorted(done,key=lambda s:(-s["average"],s["name"].lower()))[:5],"subject_stats":stats}
@@ -98,10 +131,11 @@ def create_app(test_config=None):
         return redirect(url_for("home"))
     @app.get("/")
     def home():
-        if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""))
+        if session.get("role") == "student": return redirect(url_for("student_portal.student_home"))
+        if app.config.get("AUTH_DISABLED") or session.get("user_id"): return render_template("index.html", authenticated=True, csrf_token=session.get("csrf_token",""), role=session.get("role","admin"))
         count=db().execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         setup_token_required=bool(os.environ.get("GRADEPILOT_SETUP_TOKEN"))
-        page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label>__TOKENFIELD__<button>__BUTTON__</button></form><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value,setup_token:document.getElementById("t")?.value||""})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
+        page="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GradePilot sign in</title><style>body{font:15px system-ui;background:#f4f6fb;min-height:100vh;display:grid;place-items:center;color:#1d2940}.card{background:white;padding:36px;border-radius:16px;width:min(380px,calc(100% - 40px));box-shadow:0 20px 70px #18274418}label{display:block;margin:16px 0;font-size:12px}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #dfe4ed;border-radius:8px}button{width:100%;padding:12px;background:#596ce8;color:white;border:0;border-radius:8px;font-weight:700}#err{color:#b45353}</style></head><body><main class="card"><h1>GradePilot</h1><p>__INTRO__</p><form id="f"><label>Username<input id="u" required minlength="3" autocomplete="username"></label><label>Password<input id="p" type="password" required autocomplete="__AUTO__" __MIN__></label>__TOKENFIELD__<button>__BUTTON__</button></form><p><a href="/register">Student? Create an account</a></p><p id="err" role="alert"></p></main><script>const setup=__SETUP__;document.getElementById("f").onsubmit=async e=>{e.preventDefault();let r=await fetch(setup?"/auth/setup":"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.value,password:p.value,setup_token:document.getElementById("t")?.value||""})});let d=await r.json();if(!r.ok){err.textContent=d.error||"Unable to continue";return}location.href="/"};</script></body></html>"""
         page=page.replace("__INTRO__", "Create your administrator account to secure this workspace." if count==0 else "Sign in to your academic workspace.").replace("__AUTO__", "new-password" if count==0 else "current-password").replace("__MIN__", "minlength=12" if count==0 else "").replace("__BUTTON__", "Create secure account" if count==0 else "Sign in").replace("__TOKENFIELD__", '<label>One-time setup token<input id="t" type="password" required autocomplete="off"></label>' if count==0 and setup_token_required else "").replace("__SETUP__", "true" if count==0 else "false")
         return render_template_string(page)
     @app.get("/auth/status")
@@ -117,13 +151,32 @@ def create_app(test_config=None):
         if len(username)<3: raise ValueError("Username must contain at least 3 characters.")
         if len(password)<12: raise ValueError("Password must contain at least 12 characters.")
         db().execute("INSERT INTO users(username,password_hash) VALUES(?,?)",(username,generate_password_hash(password))); db().commit()
-        user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32)
+        user=db().execute("SELECT id FROM users WHERE username=?",(username,)).fetchone(); session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["role"]="admin"; session["csrf_token"]=secrets.token_urlsafe(32)
         return jsonify(ok=True)
     @app.post("/auth/login")
     def auth_login():
-        d=body(); username=text(d.get("username"),"Username",40); user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
-        if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")): return jsonify(error="Invalid username or password."),401
-        session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True)
+        d=body(); username=text(d.get("username"),"Username",40)
+        stamp=datetime.now(timezone.utc)
+        attempt=db().execute("SELECT * FROM auth_login_attempts WHERE username=?",(username,)).fetchone()
+        if attempt and attempt["locked_until"] and attempt["locked_until"] > stamp.isoformat():
+            return jsonify(error="Too many sign-in attempts. Try again in 15 minutes."),429
+        student_account=db().execute("SELECT * FROM student_accounts WHERE username=? COLLATE NOCASE",(username,)).fetchone()
+        if student_account:
+            if not check_password_hash(student_account["password_hash"],str(d.get("password") or "")):
+                return jsonify(error="Invalid username or password."),401
+            if student_account["status"] != "approved":
+                return jsonify(error="Your account is awaiting teacher approval."),403
+            session.clear(); session.permanent=True; session["user_id"]=student_account["id"]; session["student_account_id"]=student_account["id"]; session["username"]=student_account["username"]; session["role"]="student"; session["csrf_token"]=secrets.token_urlsafe(32)
+            return jsonify(ok=True,role="student")
+        user=db().execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
+        if not user or not check_password_hash(user["password_hash"],str(d.get("password") or "")):
+            failures=(attempt["failures"]+1) if attempt and (stamp-datetime.fromisoformat(attempt["window_started"])).total_seconds()<900 else 1
+            locked=(stamp+timedelta(minutes=15)).isoformat() if failures>=5 else ""
+            db().execute("INSERT INTO auth_login_attempts(username,failures,window_started,locked_until) VALUES(?,?,?,?) ON CONFLICT(username) DO UPDATE SET failures=excluded.failures,window_started=excluded.window_started,locked_until=excluded.locked_until",(username,failures,stamp.isoformat(),locked))
+            db().commit()
+            return jsonify(error="Invalid username or password."),401
+        db().execute("DELETE FROM auth_login_attempts WHERE username=?",(username,)); db().commit()
+        session.clear(); session.permanent=True; session["user_id"]=user["id"]; session["username"]=username; session["role"]=user["role"] if "role" in user.keys() else "admin"; session["csrf_token"]=secrets.token_urlsafe(32); return jsonify(ok=True,role=session["role"])
     @app.post("/auth/logout")
     def auth_logout(): session.clear(); return jsonify(ok=True)
     @app.get("/health")
@@ -133,7 +186,10 @@ def create_app(test_config=None):
     @app.get("/api/students")
     def students():
         q=request.args.get("q","").strip().lower()
-        rows=[report(r["id"]) for r in db().execute("SELECT id FROM students ORDER BY name").fetchall()]
+        if session.get("role") == "teacher":
+            rows=[report(r["id"]) for r in db().execute("SELECT id FROM students WHERE class_name IN (SELECT class_name FROM teacher_classes WHERE user_id=?) ORDER BY name",(session["user_id"],)).fetchall()]
+        else:
+            rows=[report(r["id"]) for r in db().execute("SELECT id FROM students ORDER BY name").fetchall()]
         return jsonify([s for s in rows if not q or q in s["name"].lower() or q in s["roll"].lower() or q in s["class_name"].lower()])
     @app.post("/api/students")
     def add_student():
@@ -228,6 +284,8 @@ def create_app(test_config=None):
             db().commit()
         except Exception: db().rollback(); raise
         return jsonify(imported_rows=count)
+    init_extensions(app, db, text, num, body)
+    init_student_portal(app, db, body, text)
     return app
 
 app=create_app()

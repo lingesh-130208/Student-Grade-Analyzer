@@ -58,7 +58,7 @@ def test_first_run_login_student_workflow_and_logout(running_app):
         page.locator("#student-form button.primary").click()
         page.get_by_text("Student saved.").wait_for()
         page.locator('[data-view="students"]').click()
-        assert page.get_by_text("Asha Raman").is_visible()
+        assert page.get_by_text("Asha Raman", exact=True).is_visible()
         page.get_by_role("button", name="Sign out").click()
         page.locator("#f").wait_for(state="visible")
         assert page.locator("#f").is_visible()
