@@ -57,6 +57,8 @@ def init_student_portal(app, db, body, text):
         ).fetchone()
         if not student or student["name"].strip().casefold() != name.casefold():
             return jsonify(error="We could not match that name and roll number. Contact your teacher to verify your student record."), 400
+        if db().execute("SELECT id FROM users WHERE username=? COLLATE NOCASE", (username,)).fetchone():
+            return jsonify(error="That username is unavailable."), 409
         if not student["email"]:
             return jsonify(error="Your teacher must add your email to the student record before you can register."), 400
         if student["email"].strip().casefold() != email:
@@ -173,7 +175,7 @@ STUDENT_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><me
 </style></head><body><main class="wrap"><header class="top"><div class="brand">✦ Grade<span>Pilot</span> <small class="muted">STUDENT PORTAL</small></div><button class="btn" onclick="logout()">Sign out</button></header><section class="hero"><p class="muted">YOUR ACADEMIC PROFILE</p><h1 id="name">Loading your dashboard…</h1><p class="muted" id="identity"></p></section><section class="metrics"><article class="card"><small>Overall average</small><strong id="average">—</strong></article><article class="card"><small>Current grade</small><strong id="grade">—</strong></article><article class="card"><small>Overall result</small><strong id="result">—</strong></article></section><article class="card table"><h2>Subject-wise marks</h2><p class="muted">Only marks recorded by your teacher are shown here.</p><table><thead><tr><th>SUBJECT</th><th>ASSESSMENT</th><th>SCORE</th><th>PERFORMANCE</th><th>STATUS</th></tr></thead><tbody id="rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></article></main>
 <script>
 async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load data");return d}
-async function logout(){await fetch("/auth/logout",{method:"POST",headers:{"X-CSRF-Token":"${csrf_token}"}});location.href="/"}
+async function logout(){await fetch("/auth/logout",{method:"POST",headers:{"X-CSRF-Token":"{{ csrf_token }}"}});location.href="/"}
 (async()=>{try{const d=await get("/api/student/report");document.getElementById("name").textContent="Welcome, "+d.student.name;document.getElementById("identity").textContent=d.student.roll+" · "+d.student.class_name;document.getElementById("average").textContent=d.average+"%";document.getElementById("grade").textContent=d.grade;document.getElementById("result").textContent=d.result;document.getElementById("rows").innerHTML=d.subjects.map(x=>'<tr><td>'+safe(x.subject)+'</td><td>'+safe(x.assessment||"—")+'</td><td>'+(x.score===null?"Pending":x.score+" / "+x.max_marks)+'</td><td>'+(x.percentage===null?"—":x.percentage+"%")+'</td><td><span class="tag '+x.status.toLowerCase()+'">'+x.status+'</span></td></tr>').join("")||'<tr><td colspan="5">No subjects have been configured yet.</td></tr>'}catch(e){document.getElementById("name").textContent=e.message}})();
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 </script></body></html>"""
